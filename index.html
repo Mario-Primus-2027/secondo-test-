@@ -1,0 +1,2013 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PRIMUS Touristik — Reiseplanliste Büchergilde (02.–09.05.2026)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            primusYellow: '#FAC20B',
+            primusYellowHover: '#E5B005',
+            primusYellowSoft: '#FFFBEB',
+            primusCharcoal: '#333840',
+            primusSlate: '#4A5058',
+            primusGreyText: '#7D848F',
+            primusSurface: '#F7F8FA',
+            primusBorder: '#E5E7EB',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Subtle scanline animation for simulated QR scanner */
+    @keyframes scanSweep {
+      0% { transform: translateY(0%); opacity: 0.9; }
+      50% { transform: translateY(156px); opacity: 1; }
+      100% { transform: translateY(0%); opacity: 0.9; }
+    }
+    .qr-scan-line {
+      animation: scanSweep 2.6s ease-in-out infinite;
+    }
+
+    /* Hide scrollbar on horizontal day filter strip while keeping scroll usable */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Smooth card elevation */
+    .primus-card {
+      background: #FFFFFF;
+      border: 1px solid #E5E7EB;
+      border-radius: 16px;
+      box-shadow: 0 2px 10px rgba(51, 56, 64, 0.04);
+    }
+  </style>
+</head>
+<body class="bg-primusSurface text-primusCharcoal font-sans antialiased selection:bg-primusYellow/30 selection:text-primusCharcoal min-h-screen flex flex-col">
+
+  <!-- ===================================================================== -->
+  <!-- QR CODE SCANNER / ENTRY SIMULATION MODAL (STEP 1: SCAN QR -> SUMMARY)   -->
+  <!-- ===================================================================== -->
+  <div id="qrModal" class="fixed inset-0 z-50 bg-primusCharcoal/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-3xl border border-primusBorder shadow-2xl overflow-hidden">
+      <!-- Top PRIMUS Stripe -->
+      <div class="h-2 w-full bg-primusYellow"></div>
+
+      <div class="p-6">
+        <!-- Brand Header inside Modal -->
+        <div class="flex items-center justify-between gap-3 mb-5">
+          <div class="flex items-center gap-3">
+            <!-- Official PRIMUS Emblem SVG -->
+            <div class="w-11 h-11 rounded-full bg-primusYellow flex items-center justify-center shrink-0 shadow-sm">
+              <svg viewBox="0 0 64 64" class="w-7 h-7" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <path d="M22 52V24C22 15.1634 29.1634 8 38 8H45C48.3137 8 51 10.6863 51 14V18C51 20.7614 48.7614 23 46 23H35V52" stroke="#FFFFFF" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M22 34C27.5 34 31 31.2 33 28" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <div>
+              <div class="text-lg font-extrabold tracking-tight text-primusSlate leading-none">Primus</div>
+              <div class="text-[10px] font-semibold tracking-[0.22em] text-primusGreyText uppercase mt-1">TOURISTIK</div>
+            </div>
+          </div>
+
+          <!-- Modal Language Toggle -->
+          <div class="inline-flex rounded-xl bg-primusSurface p-1 border border-primusBorder">
+            <button type="button" onclick="setLanguage('de')" id="modalLangDe" class="px-2.5 py-1 rounded-lg text-xs font-bold transition">DE</button>
+            <button type="button" onclick="setLanguage('it')" id="modalLangIt" class="px-2.5 py-1 rounded-lg text-xs font-bold transition">IT</button>
+          </div>
+        </div>
+
+        <!-- QR Scanner Frame -->
+        <div class="relative bg-primusCharcoal rounded-2xl p-5 text-white mb-5 overflow-hidden border border-primusCharcoal">
+          <div class="flex items-center justify-between text-[11px] text-white/75 mb-3">
+            <span id="qrScanBadge" class="inline-flex items-center gap-1.5 font-medium">
+              <span class="w-2 h-2 rounded-full bg-primusYellow animate-pulse"></span>
+              QR-Code erkannt · PRM-2026-BG05
+            </span>
+            <span class="font-mono text-primusYellow text-[11px]">02.–09.05.2026</span>
+          </div>
+
+          <!-- Visual QR Box + Animated Scan Line -->
+          <div class="relative mx-auto w-48 h-48 bg-white rounded-2xl p-3 flex items-center justify-center shadow-inner">
+            <!-- Real Scannable QR Code Container -->
+            <div id="realQrContainer" class="w-40 h-40 flex items-center justify-center"></div>
+
+            <!-- Sweeping Scan Laser -->
+            <div class="qr-scan-line pointer-events-none absolute left-2 right-2 top-2 h-0.5 bg-primusYellow shadow-[0_0_10px_#FAC20B]"></div>
+          </div>
+
+          <p id="qrModalDesc" class="text-xs text-center text-white/80 mt-3 leading-relaxed">
+            Scannen Sie den QR-Code, um die <strong class="text-white">Reiseplanliste</strong> für die Büchergilde-Reise (Innsbruck – Südtirol) zu öffnen.
+          </p>
+        </div>
+
+        <!-- Real URL Generator Input + Copy Button -->
+        <div class="mb-4 bg-primusSurface border border-primusBorder rounded-2xl p-3.5 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <label for="qrTargetUrlInput" id="qrUrlInputLabel" class="text-[11px] font-bold uppercase tracking-wider text-primusGreyText">
+              Ziel-URL für echten QR-Code
+            </label>
+            <button type="button" onclick="resetDefaultQrUrl()" id="qrResetUrlBtn" class="text-[11px] font-bold text-primusSlate underline hover:text-primusCharcoal">
+              Standard-Link
+            </button>
+          </div>
+          <div class="flex items-center gap-2">
+            <input type="url" id="qrTargetUrlInput" oninput="updateRealQrCode()" placeholder="https://..." class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-primusBorder bg-white text-xs font-mono text-primusCharcoal focus:outline-none focus:ring-2 focus:ring-primusYellow" />
+            <button type="button" onclick="copyCurrentQrUrl()" id="qrCopyUrlBtn" class="px-3 py-2 rounded-xl bg-primusCharcoal hover:bg-primusSlate text-white text-xs font-bold shrink-0 transition">
+              Link kopieren
+            </button>
+          </div>
+          <p id="qrEncodedPreview" class="text-[11px] text-primusGreyText font-mono truncate">
+            Codiert: ...
+          </p>
+        </div>
+
+        <!-- Primary Action Button -->
+        <button type="button" onclick="closeQrModal()" id="qrScanBtn" class="w-full py-3.5 px-5 rounded-2xl bg-primusYellow hover:bg-primusYellowHover active:scale-[0.99] text-primusCharcoal font-bold text-sm shadow-md transition flex items-center justify-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 7V5a2 2 0 012-2h2M17 3h2a2 2 0 012 2v2M21 17v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7 12h10"/>
+          </svg>
+          <span>QR-Code scannen &amp; Reiseplan öffnen</span>
+        </button>
+
+        <button type="button" onclick="closeQrModal()" id="qrSkipBtn" class="w-full mt-2.5 py-2 text-xs font-medium text-primusGreyText hover:text-primusCharcoal transition">
+          Direkt zur Reiseplanliste wechseln
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- TOP STICKY HEADER (PRIMUS TOURISTIK BRAND + LANGUAGE + QR RE-OPEN)    -->
+  <!-- ===================================================================== -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-primusBorder">
+    <div class="h-1.5 w-full bg-primusYellow"></div>
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+      <!-- PRIMUS Touristik Identity -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-full bg-primusYellow flex items-center justify-center shrink-0 shadow-xs">
+          <svg viewBox="0 0 64 64" class="w-6 h-6" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M22 52V24C22 15.1634 29.1634 8 38 8H45C48.3137 8 51 10.6863 51 14V18C51 20.7614 48.7614 23 46 23H35V52" stroke="#FFFFFF" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M22 34C27.5 34 31 31.2 33 28" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="text-base sm:text-lg font-extrabold tracking-tight text-primusSlate leading-none">Primus</span>
+            <span class="text-[9px] sm:text-[10px] font-bold tracking-[0.2em] text-primusGreyText uppercase leading-none">TOURISTIK</span>
+            <span class="hidden md:inline-block text-[11px] font-semibold bg-primusYellowSoft text-primusCharcoal border border-primusYellow/60 px-2 py-0.5 rounded-full">
+              PRM-2026-BG05
+            </span>
+          </div>
+          <p id="headerSubtitle" class="text-xs text-primusGreyText truncate mt-0.5">
+            Kultur- &amp; Literaturreise Büchergilde · 02.–09.05.2026
+          </p>
+        </div>
+      </div>
+
+      <!-- Right Controls: QR Button + DE/IT Toggle -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button type="button" onclick="openQrModal()" id="reopenQrBtn" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-primusBorder bg-primusSurface hover:bg-primusYellowSoft text-xs font-semibold text-primusCharcoal transition" title="QR Code">
+          <svg class="w-3.5 h-3.5 text-primusSlate" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4h6v6H4V4zm10 0h6v6h-6V4zM4 14h6v6H4v-6zm10 3h2m4 0h-2m-2-3v6m4-2v2"/>
+          </svg>
+          <span id="qrBtnLabel">QR-Code</span>
+        </button>
+
+        <div class="inline-flex rounded-xl bg-primusSurface p-1 border border-primusBorder">
+          <button type="button" onclick="setLanguage('de')" id="langDeBtn" class="px-2.5 py-1 rounded-lg text-xs font-bold transition">DE</button>
+          <button type="button" onclick="setLanguage('it')" id="langItBtn" class="px-2.5 py-1 rounded-lg text-xs font-bold transition">IT</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs (5 Core Sections) -->
+    <nav aria-label="Hauptnavigation" class="max-w-5xl mx-auto px-2 sm:px-6 overflow-x-auto no-scrollbar border-t border-primusBorder/70">
+      <div class="flex items-center justify-between sm:justify-start gap-1 sm:gap-2 py-1.5 min-w-max sm:min-w-0">
+        <button type="button" onclick="switchTab('itinerary')" data-tab="itinerary" class="nav-tab px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition">
+          <span>📋</span>
+          <span id="tabLabelItinerary">Reiseplanliste</span>
+        </button>
+        <button type="button" onclick="switchTab('tickets')" data-tab="tickets" class="nav-tab px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition">
+          <span>🎫</span>
+          <span id="tabLabelTickets">Meine Tickets</span>
+        </button>
+        <button type="button" onclick="switchTab('poi')" data-tab="poi" class="nav-tab px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition">
+          <span>🏛️</span>
+          <span id="tabLabelPoi">Sehenswürdigkeiten</span>
+        </button>
+        <button type="button" onclick="switchTab('contacts')" data-tab="contacts" class="nav-tab px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition">
+          <span>📞</span>
+          <span id="tabLabelContacts">Kontakte &amp; SOS</span>
+        </button>
+        <button type="button" onclick="switchTab('ai')" data-tab="ai" class="nav-tab px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition">
+          <span>✨</span>
+          <span id="tabLabelAi">KI-Assistent</span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Toast / Status Notification Banner (replaces alert/confirm) -->
+  <div id="toastBanner" class="fixed bottom-5 right-5 z-40 hidden max-w-sm bg-primusCharcoal text-white text-xs sm:text-sm font-medium px-4 py-3 rounded-2xl shadow-xl border-l-4 border-primusYellow flex items-center gap-2.5">
+    <span class="text-primusYellow font-bold">✓</span>
+    <span id="toastText">Kopiert!</span>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MAIN CONTENT CONTAINER                                                -->
+  <!-- ===================================================================== -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- ------------------------------------------------------------------- -->
+    <!-- SECTION 1: REISEPLANLISTE (SUMMARY + DAY-BY-DAY ITINERARY)          -->
+    <!-- ------------------------------------------------------------------- -->
+    <section id="section-itinerary" class="space-y-6">
+      <!-- Trip Summary Banner -->
+      <div class="primus-card p-5 sm:p-6 relative overflow-hidden">
+        <div class="absolute top-0 left-0 right-0 h-1.5 bg-primusYellow"></div>
+        <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
+          <div>
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primusYellowSoft border border-primusYellow/60 text-xs font-bold text-primusCharcoal mb-2">
+              <span id="badgeGroupTrip">Gruppenreise · Kultur &amp; Literatur</span>
+              <span>•</span>
+              <span>02.05.2026 – 09.05.2026</span>
+            </div>
+            <h1 id="tripMainTitle" class="text-xl sm:text-2xl font-extrabold text-primusCharcoal tracking-tight">
+              Kultur- &amp; Literaturreise Büchergilde: Innsbruck – Südtirol
+            </h1>
+            <p id="tripMainDesc" class="text-xs sm:text-sm text-primusSlate mt-1">
+              8 Tage / 7 Nächte · Busreise mit Unternehmen Silbernagl · Reiseleitung &amp; Fachführung
+            </p>
+          </div>
+
+          <!-- Quick Action to Personal Tickets -->
+          <button type="button" onclick="switchTab('tickets')" class="shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-primusCharcoal hover:bg-primusSlate text-white text-xs sm:text-sm font-semibold transition shadow-xs">
+            <span>🎫</span>
+            <span id="quickOpenTicketsBtn">Meine Tickets öffnen</span>
+          </button>
+        </div>
+
+        <!-- Summary KPI / Info Grid -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-5 pt-5 border-t border-primusBorder">
+          <div class="bg-primusSurface rounded-xl p-3.5 border border-primusBorder/80">
+            <div id="kpiPaxLabel" class="text-[11px] font-bold uppercase tracking-wider text-primusGreyText">Teilnehmer &amp; Zimmer</div>
+            <div class="text-sm font-bold text-primusCharcoal mt-1">11 Pax (3 DZ Twin + 5 EZ)</div>
+            <div id="kpiPaxSub" class="text-xs text-primusSlate mt-0.5">9 × 65+ / Senioren · 2 × Vollpreis</div>
+          </div>
+
+          <div class="bg-primusSurface rounded-xl p-3.5 border border-primusBorder/80">
+            <div id="kpiHotelsLabel" class="text-[11px] font-bold uppercase tracking-wider text-primusGreyText">Hotels</div>
+            <div class="text-sm font-bold text-primusCharcoal mt-1">Café Central · Post Gries</div>
+            <div id="kpiHotelsSub" class="text-xs text-primusSlate mt-0.5">Innsbruck &amp; Bozen (Südtirol Guest Card)</div>
+          </div>
+
+          <div class="bg-primusSurface rounded-xl p-3.5 border border-primusBorder/80">
+            <div id="kpiBusLabel" class="text-[11px] font-bold uppercase tracking-wider text-primusGreyText">Bus &amp; Transfer</div>
+            <div class="text-sm font-bold text-primusCharcoal mt-1">Unternehmen Silbernagl</div>
+            <div id="kpiBusSub" class="text-xs text-primusSlate mt-0.5">24h Notruf: +39 0471 1393030</div>
+          </div>
+
+          <div class="bg-amber-50/90 rounded-xl p-3.5 border border-amber-300/80">
+            <div id="kpiMobilityLabel" class="text-[11px] font-bold uppercase tracking-wider text-amber-900">Barrierefreiheit &amp; Hinweis</div>
+            <div class="text-sm font-bold text-amber-950 mt-1">Frau Barbara Lohse</div>
+            <div id="kpiMobilitySub" class="text-xs text-amber-900 mt-0.5">Runkelstein PKW-Zufahrt · Aufzug/Dusche</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Day Selector Pills + Staff Row Toggle -->
+      <div class="primus-card p-4 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div id="dayPillsContainer" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 sm:pb-0">
+            <!-- Populated dynamically via JS -->
+          </div>
+
+          <!-- Toggle for "Nur Staff / Guide" rows -->
+          <label class="inline-flex items-center gap-2.5 cursor-pointer select-none bg-primusSurface px-3 py-2 rounded-xl border border-primusBorder shrink-0">
+            <input type="checkbox" id="showStaffRowsToggle" checked onchange="renderItinerary()" class="w-4 h-4 accent-[#FAC20B] rounded cursor-pointer" />
+            <span id="staffToggleLabel" class="text-xs font-semibold text-primusCharcoal">
+              „Nur Staff / Guide“-Zeilen anzeigen
+            </span>
+          </label>
+        </div>
+
+        <!-- Legend for Visibility & Service -->
+        <div class="flex flex-wrap items-center gap-3 text-[11px] text-primusGreyText pt-1 border-t border-primusBorder/60">
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+            <span id="legendAll">Alle (Kunde + Staff)</span>
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+            <span id="legendStaff">Nur Staff / Guide</span>
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-sky-500"></span>
+            <span id="legendExtra">In Eigenregie / Fakultativ</span>
+          </span>
+        </div>
+      </div>
+
+      <!-- Itinerary Timeline Container -->
+      <div id="itineraryList" class="space-y-4">
+        <!-- Populated dynamically via JS -->
+      </div>
+    </section>
+
+    <!-- ------------------------------------------------------------------- -->
+    <!-- SECTION 2: "MEINE TICKETS" ("I MIEI TICKET") PERSONAL ACCESS         -->
+    <!-- ------------------------------------------------------------------- -->
+    <section id="section-tickets" class="hidden space-y-6">
+      <div class="primus-card p-5 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-primusBorder">
+          <div>
+            <span class="inline-block text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-primusYellowSoft border border-primusYellow/60 text-primusCharcoal mb-1.5">
+              PIN / Geburtsjahr · Persönlicher Bereich
+            </span>
+            <h2 id="ticketsSectionTitle" class="text-xl font-extrabold text-primusCharcoal">
+              Meine Tickets &amp; Reiseunterlagen
+            </h2>
+            <p id="ticketsSectionDesc" class="text-xs sm:text-sm text-primusSlate mt-0.5">
+              Melden Sie sich mit Nachname, Vorname und Geburtsjahr/PIN an, um Ihre Zimmerzuteilung, Hinweise und Eintrittskarten einzusehen.
+            </p>
+          </div>
+          <button type="button" id="logoutPassengerBtn" onclick="logoutPassenger()" class="hidden self-start sm:self-center px-3.5 py-2 rounded-xl border border-primusBorder bg-primusSurface hover:bg-gray-100 text-xs font-bold text-primusCharcoal transition">
+            Abmelden / Wechsel
+          </button>
+        </div>
+
+        <!-- Quick-Fill Sample Passenger Buttons for Easy Testing -->
+        <div class="mt-4 bg-primusSurface rounded-2xl p-3.5 border border-primusBorder">
+          <div id="quickFillLabel" class="text-[11px] font-bold uppercase tracking-wider text-primusGreyText mb-2">
+            Schnelltest — Beispiel-Teilnehmer laden:
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="quickFillPassenger('Lohse', 'Barbara', '1954')" class="px-3 py-1.5 rounded-xl bg-white hover:bg-primusYellowSoft border border-primusBorder text-xs font-semibold text-primusCharcoal transition">
+              Barbara Lohse (1954 · Barrierefreiheit)
+            </button>
+            <button type="button" onclick="quickFillPassenger('Mohr-Schaaff', 'Gruppenleiter', '1956')" class="px-3 py-1.5 rounded-xl bg-white hover:bg-primusYellowSoft border border-primusBorder text-xs font-semibold text-primusCharcoal transition">
+              Herr Mohr-Schaaff (1956 · Gruppenleiter)
+            </button>
+            <button type="button" onclick="quickFillPassenger('Teilnehmer 10', 'Vorname', '1972')" class="px-3 py-1.5 rounded-xl bg-white hover:bg-primusYellowSoft border border-primusBorder text-xs font-semibold text-primusCharcoal transition">
+              Teilnehmer 10 (1972 · Vollpreis)
+            </button>
+          </div>
+        </div>
+
+        <!-- Login Form -->
+        <form id="passengerLoginForm" onsubmit="handlePassengerLogin(event)" class="mt-5 grid grid-cols-1 sm:grid-cols-4 gap-3">
+          <div>
+            <label for="inputNachname" id="labelNachname" class="block text-xs font-bold text-primusCharcoal mb-1">Nachname</label>
+            <input type="text" id="inputNachname" required placeholder="z. B. Lohse" class="w-full px-3.5 py-2.5 rounded-xl border border-primusBorder bg-white text-sm text-primusCharcoal focus:outline-none focus:ring-2 focus:ring-primusYellow" />
+          </div>
+          <div>
+            <label for="inputVorname" id="labelVorname" class="block text-xs font-bold text-primusCharcoal mb-1">Vorname</label>
+            <input type="text" id="inputVorname" required placeholder="z. B. Barbara" class="w-full px-3.5 py-2.5 rounded-xl border border-primusBorder bg-white text-sm text-primusCharcoal focus:outline-none focus:ring-2 focus:ring-primusYellow" />
+          </div>
+          <div>
+            <label for="inputPin" id="labelPin" class="block text-xs font-bold text-primusCharcoal mb-1">PIN / Geburtsjahr</label>
+            <input type="text" id="inputPin" required placeholder="z. B. 1954" class="w-full px-3.5 py-2.5 rounded-xl border border-primusBorder bg-white text-sm text-primusCharcoal focus:outline-none focus:ring-2 focus:ring-primusYellow" />
+          </div>
+          <div class="flex items-end">
+            <button type="submit" id="loginSubmitBtn" class="w-full py-2.5 px-4 rounded-xl bg-primusYellow hover:bg-primusYellowHover text-primusCharcoal font-bold text-sm shadow-xs transition">
+              Tickets anzeigen
+            </button>
+          </div>
+        </form>
+
+        <!-- Login Error Message -->
+        <div id="loginErrorMsg" class="hidden mt-3 p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-semibold text-red-700"></div>
+      </div>
+
+      <!-- Personalized Ticket Wallet Container (shown after login) -->
+      <div id="personalTicketsOutput" class="hidden space-y-5"></div>
+    </section>
+
+    <!-- ------------------------------------------------------------------- -->
+    <!-- SECTION 3: SEHENSWÜRDIGKEITEN & POI ("LUOGHI D'INTERESSE")         -->
+    <!-- ------------------------------------------------------------------- -->
+    <section id="section-poi" class="hidden space-y-5">
+      <div class="primus-card p-5 sm:p-6">
+        <span class="inline-block text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-primusYellowSoft border border-primusYellow/60 text-primusCharcoal mb-1.5">
+          Kultur &amp; Literatur · Geprüfte Reiseziele
+        </span>
+        <h2 id="poiSectionTitle" class="text-xl font-extrabold text-primusCharcoal">
+          Sehenswürdigkeiten &amp; Programmpunkte (POI)
+        </h2>
+        <p id="poiSectionDesc" class="text-xs sm:text-sm text-primusSlate mt-1">
+          Wichtige Stationen unserer Route zwischen Innsbruck, Bozen, Lana, Kaltern, Meran und Trient – inklusive Zugangshinweisen und Navigation.
+        </p>
+      </div>
+
+      <div id="poiCardsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Populated dynamically via JS -->
+      </div>
+    </section>
+
+    <!-- ------------------------------------------------------------------- -->
+    <!-- SECTION 4: KONTAKTE & SOS ("CONTATTI & EMERGENZE")                  -->
+    <!-- ------------------------------------------------------------------- -->
+    <section id="section-contacts" class="hidden space-y-5">
+      <!-- Emergency SOS Banner -->
+      <div class="rounded-2xl bg-red-600 text-white p-5 sm:p-6 shadow-md flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-white/20 text-[11px] font-bold uppercase tracking-wider mb-1.5">
+            <span>🚨</span>
+            <span id="sosBadgeText">Notruf / Emergenza</span>
+          </div>
+          <h2 id="sosTitleText" class="text-xl sm:text-2xl font-extrabold">Europäischer Notruf · SOS 112</h2>
+          <p id="sosDescText" class="text-xs sm:text-sm text-white/90 mt-1">
+            Polizei, Feuerwehr &amp; Rettungsdienst / Ambulanza (Italien &amp; Österreich / EU) – rund um die Uhr kostenlos erreichbar.
+          </p>
+        </div>
+        <a href="tel:112" class="shrink-0 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-white text-red-700 hover:bg-red-50 font-extrabold text-sm shadow transition">
+          <span>📞</span>
+          <span>112</span>
+        </a>
+      </div>
+
+      <!-- Contacts Grid -->
+      <div id="contactsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Populated dynamically via JS -->
+      </div>
+    </section>
+
+    <!-- ------------------------------------------------------------------- -->
+    <!-- SECTION 5: KI-REISEASSISTENT ("ASSISTENTE AI")                        -->
+    <!-- ------------------------------------------------------------------- -->
+    <section id="section-ai" class="hidden space-y-5">
+      <div class="primus-card p-5 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
+          <div>
+            <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-primusYellowSoft border border-primusYellow/60 text-primusCharcoal mb-1.5">
+              <span>✨</span>
+              <span id="aiBadgeText">PRIMUS Reiseassistent · Verifizierte Reisedaten</span>
+            </span>
+            <h2 id="aiTitleText" class="text-xl font-extrabold text-primusCharcoal">
+              KI-Reiseassistent für die Büchergilde-Reise
+            </h2>
+          </div>
+        </div>
+        <p id="aiDescText" class="text-xs sm:text-sm text-primusSlate">
+          Stellt gezielte Fragen zu Zeiten, Treffpunkten, Barrierefreiheit (Frau Lohse), Tickets (Runkelstein, Buonconsiglio, Palais Mamming) oder Notfallnummern. Gesicherte Reiseinfos werden klar von allgemeinen Tipps getrennt.
+        </p>
+
+        <!-- Quick Prompt Chips -->
+        <div class="mt-4">
+          <div id="aiQuickPromptsLabel" class="text-[11px] font-bold uppercase tracking-wider text-primusGreyText mb-2">
+            Schnellfragen testen:
+          </div>
+          <div id="aiPromptChips" class="flex flex-wrap gap-2">
+            <!-- Populated dynamically via JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Chat Window -->
+      <div class="primus-card overflow-hidden flex flex-col">
+        <div id="aiChatMessages" class="p-4 sm:p-5 space-y-4 max-h-[440px] overflow-y-auto bg-primusSurface/60">
+          <!-- Initial assistant welcome message populated via JS -->
+        </div>
+
+        <form id="aiChatForm" onsubmit="handleAiSubmit(event)" class="p-3 sm:p-4 bg-white border-t border-primusBorder flex items-center gap-2.5">
+          <input type="text" id="aiInput" required placeholder="Frage zum Reiseplan, Treffpunkt oder Ticket stellen..." class="flex-1 px-4 py-2.5 rounded-xl border border-primusBorder bg-primusSurface focus:bg-white text-sm text-primusCharcoal focus:outline-none focus:ring-2 focus:ring-primusYellow" />
+          <button type="submit" id="aiSendBtn" class="px-4 sm:px-5 py-2.5 rounded-xl bg-primusCharcoal hover:bg-primusSlate text-white text-sm font-bold transition shrink-0">
+            Senden
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ------------------------------------------------------------------- -->
+    <!-- PANEL: WIE VERÖFFENTLICHEN & MIT DEM HANDY TESTEN?                   -->
+    <!-- ------------------------------------------------------------------- -->
+    <section id="section-publish-guide" class="primus-card p-5 sm:p-6 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-3 border-b border-primusBorder">
+        <div>
+          <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-primusYellowSoft border border-primusYellow/60 text-primusCharcoal mb-1.5">
+            <span>📱</span>
+            <span id="publishBadgeText">Smartphone-Scan &amp; Web-Veröffentlichung</span>
+          </span>
+          <h2 id="publishGuideTitle" class="text-lg sm:text-xl font-extrabold text-primusCharcoal">
+            Wie veröffentlichen und mit dem Handy testen?
+          </h2>
+        </div>
+        <button type="button" onclick="openQrModal()" id="publishOpenQrBtn" class="self-start sm:self-center px-3.5 py-2 rounded-xl bg-primusYellow hover:bg-primusYellowHover text-primusCharcoal text-xs font-bold transition">
+          QR-Generator öffnen
+        </button>
+      </div>
+
+      <p id="publishGuideIntro" class="text-xs sm:text-sm text-primusSlate leading-relaxed">
+        Damit die Handykamera beim Scannen des QR-Codes wirklich diese Web-App öffnet, benötigt die HTML-Datei eine öffentliche <code class="font-mono bg-primusSurface px-1.5 py-0.5 rounded">https://</code>-Adresse (nicht nur eine lokale Datei auf dem Computer).
+      </p>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+        <div class="p-4 rounded-2xl bg-primusSurface border border-primusBorder space-y-1.5">
+          <div class="text-xs font-extrabold text-primusCharcoal" id="pubStep1Title">1. HTML-Datei online hosten</div>
+          <p class="text-xs text-primusSlate leading-relaxed" id="pubStep1Desc">
+            Laden Sie <code class="font-mono">primus_reiseplan_buechergilde.html</code> (z. B. als <code class="font-mono">index.html</code>) auf einen Webspace/Server von PRIMUS, GitHub Pages oder Netlify hoch, um eine echte <code class="font-mono">https://</code>-URL zu erhalten.
+          </p>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-primusSurface border border-primusBorder space-y-1.5">
+          <div class="text-xs font-extrabold text-primusCharcoal" id="pubStep2Title">2. Echten Link im QR-Generator setzen</div>
+          <p class="text-xs text-primusSlate leading-relaxed" id="pubStep2Desc">
+            Fügen Sie die veröffentlichte <code class="font-mono">https://</code>-Adresse oben im Feld „Ziel-URL für echten QR-Code“ ein. Der QR-Code wird sofort neu und echt berechnet.
+          </p>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-primusSurface border border-primusBorder space-y-1.5">
+          <div class="text-xs font-extrabold text-primusCharcoal" id="pubStep3Title">3. Mit iPhone / Android scannen</div>
+          <p class="text-xs text-primusSlate leading-relaxed" id="pubStep3Desc">
+            Richten Sie die Smartphone-Kamera auf den angezeigten QR-Code und tippen Sie auf den Link, um Reiseplanliste, Meine Tickets, Sehenswürdigkeiten, Kontakte &amp; SOS 112 sowie KI-Assistent zu öffnen.
+          </p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- FOOTER                                                                -->
+  <!-- ===================================================================== -->
+  <footer class="bg-white border-t border-primusBorder mt-10">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-primusGreyText">
+      <div class="flex items-center gap-2">
+        <span class="font-bold text-primusSlate">PRIMUS TOURISTIK</span>
+        <span>·</span>
+        <span>Gruppenreisen &amp; Special Interests · Bozen / Südtirol</span>
+      </div>
+      <div id="footerPrototypeNote">
+        Interaktiver Prototyp · Reiseplan Büchergilde (02.–09.05.2026)
+      </div>
+    </div>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- APPLICATION DATA & INTERACTIVE LOGIC                                  -->
+  <!-- ===================================================================== -->
+  <script>
+    // -----------------------------------------------------------------------
+    // 1. STATE MANAGEMENT
+    // -----------------------------------------------------------------------
+    const state = {
+      lang: 'de', // 'de' or 'it'
+      activeTab: 'itinerary', // 'itinerary' | 'tickets' | 'poi' | 'contacts' | 'ai'
+      selectedDay: 'all', // 'all' or '1'..'8'
+      loggedInPassenger: null,
+      chatHistory: [],
+      qrUrl: 'https://primus-touristik.example.org/reiseplan/PRM-2026-BG05-buechergilde'
+    };
+
+    const DEFAULT_QR_URL = 'https://primus-touristik.example.org/reiseplan/PRM-2026-BG05-buechergilde';
+    let qrCodeInstance = null;
+    const TRIP_DAYS = [
+      {
+        day: 1,
+        dateDe: 'Samstag, 02.05.2026',
+        dateIt: 'Sabato, 02.05.2026',
+        titleDe: 'Anreise nach Innsbruck & Altstadt-Spaziergang',
+        titleIt: 'Arrivo a Innsbruck e passeggiata in centro storico',
+        items: [
+          {
+            time: 'Ab 14:00',
+            categoryDe: 'Hotel / Check-in',
+            categoryIt: 'Hotel / Check-in',
+            visibility: 'all',
+            activityDe: 'Anreise nach Innsbruck & Zimmerbezug im Hotel Restaurant Café Central',
+            activityIt: 'Arrivo a Innsbruck e sistemazione presso Hotel Restaurant Café Central',
+            locationDe: 'Hotel Restaurant Café Central, Gilmstraße 5, 6020 Innsbruck',
+            locationIt: 'Hotel Restaurant Café Central, Gilmstraße 5, 6020 Innsbruck',
+            mapsQuery: 'Hotel Restaurant Cafe Central Gilmstrasse 5 Innsbruck',
+            notesDe: 'Individuelle Anreise bzw. Ankunft am Hotel. Hinweis für Frau Barbara Lohse: Zimmer mit Aufzug und Dusche berücksichtigt.',
+            notesIt: 'Arrivo individuale o presso l’hotel. Nota per la Sig.ra Barbara Lohse: camera con ascensore e doccia.'
+          },
+          {
+            time: '16:30',
+            categoryDe: 'Besichtigung / Kultur',
+            categoryIt: 'Visita / Cultura',
+            visibility: 'all',
+            activityDe: 'Treffpunkt Hotellobby & Spaziergang zum Dom zu St. Jakob sowie Wagnersche Buchhandlung',
+            activityIt: 'Ritrovo nella hall dell’hotel e passeggiata al Duomo di San Giacomo e Wagnersche Buchhandlung',
+            locationDe: 'Domplatz 6 / Museumstraße 4, 6020 Innsbruck',
+            locationIt: 'Domplatz 6 / Museumstraße 4, 6020 Innsbruck',
+            mapsQuery: 'Dom zu St. Jakob Innsbruck',
+            notesDe: 'Treffpunkt mit Gruppenleiter Herrn Mohr-Schaaff in der Hotellobby. Kurzer Spaziergang durch die Altstadt.',
+            notesIt: 'Ritrovo con il capogruppo Sig. Mohr-Schaaff nella hall dell’hotel. Breve passeggiata nel centro storico.'
+          },
+          {
+            time: 'Abends',
+            categoryDe: 'Verpflegung',
+            categoryIt: 'Ristorazione / Pasti',
+            visibility: 'extra',
+            activityDe: 'Abendessen in Eigenregie in Innsbruck',
+            activityIt: 'Cena libera / in autonomia a Innsbruck',
+            locationDe: 'Innsbruck Altstadt / Café Central',
+            locationIt: 'Centro storico di Innsbruck / Café Central',
+            mapsQuery: 'Innsbruck Altstadt',
+            notesDe: 'In Eigenregie (nicht im Reisepreis inbegriffen).',
+            notesIt: 'In autonomia (in Eigenregie, non incluso nella quota).'
+          }
+        ]
+      },
+      {
+        day: 2,
+        dateDe: 'Sonntag, 03.05.2026',
+        dateIt: 'Domenica, 03.05.2026',
+        titleDe: 'Fahrt nach Südtirol, Schloss Runkelstein & Bozen',
+        titleIt: 'Trasferimento in Alto Adige, Castel Roncolo e Bolzano',
+        items: [
+          {
+            time: '07:30',
+            categoryDe: 'Regie / Staff-Info',
+            categoryIt: 'Regia / Staff',
+            visibility: 'staff',
+            activityDe: 'Zustieg Reiseleiter Sepp Krismer in Klausen (Bus Silbernagl)',
+            activityIt: 'Salita della guida/accompagnatore Sepp Krismer a Chiusa (Bus Silbernagl)',
+            locationDe: 'Klausen (Chiusa), Südtirol',
+            locationIt: 'Klausen, Südtirol',
+            mapsQuery: 'Klausen Chiusa Suedtirol',
+            notesDe: 'Nur Staff / Guide: Sepp Krismer (+39 328 5725461) steigt in Klausen zu und übernimmt die Reiseleitung.',
+            notesIt: 'Solo Staff / Guida: Sepp Krismer (+39 328 5725461) sale a Chiusa e assume l’accompagnamento.'
+          },
+          {
+            time: 'Vormittag',
+            categoryDe: 'Transfer (Bus)',
+            categoryIt: 'Trasferimento (Bus)',
+            visibility: 'all',
+            activityDe: 'Abfahrt Innsbruck mit Bus Silbernagl Richtung Bozen / Schloss Runkelstein',
+            activityIt: 'Partenza da Innsbruck con bus Silbernagl verso Bolzano / Castel Roncolo',
+            locationDe: 'Innsbruck -> Sarntalstraße / Runkelstein, Bozen',
+            locationIt: 'Innsbruck -> Via Sarentino / Roncolo, Bolzano',
+            mapsQuery: 'Schloss Runkelstein Bozen',
+            notesDe: 'Fahrt über den Brenner nach Südtirol.',
+            notesIt: 'Viaggio attraverso il Brennero verso l’Alto Adige.'
+          },
+          {
+            time: 'Mittag',
+            categoryDe: 'Besichtigung / Kultur',
+            categoryIt: 'Visita / Cultura',
+            visibility: 'all',
+            activityDe: 'Besuch Schloss Runkelstein (Burg der Bilder) – PKW-Zufahrt für Frau Lohse',
+            activityIt: 'Visita a Castel Roncolo – accesso in auto riservato per la Sig.ra Lohse',
+            locationDe: 'Schloss Runkelstein, Sarntalstraße 10, 39100 Bozen',
+            locationIt: 'Castel Roncolo, Via Sarentino 10, 39100 Bolzano',
+            mapsQuery: 'Schloss Runkelstein Via Sarentino 10 Bozen',
+            notesDe: 'Ticket Schloss Runkelstein inkludiert. Für Frau Barbara Lohse ist eine PKW-Zufahrt bis zum Eingang organisiert.',
+            notesIt: 'Biglietto Castel Roncolo incluso. Per la Sig.ra Barbara Lohse è previsto l’accesso in auto.'
+          },
+          {
+            time: 'Nachmittag',
+            categoryDe: 'Hotel / Check-in',
+            categoryIt: 'Hotel / Check-in',
+            visibility: 'all',
+            activityDe: 'Weiterfahrt & Check-in im Hotel Post Gries in Bozen (inkl. Südtirol Guest Card)',
+            activityIt: 'Proseguimento e check-in presso Hotel Post Gries a Bolzano (Südtirol Guest Card inclusa)',
+            locationDe: 'Hotel Post Gries, Grieser Platz 6, 39100 Bozen',
+            locationIt: 'Hotel Post Gries, Piazza Gries 6, 39100 Bolzano',
+            mapsQuery: 'Hotel Post Gries Grieser Platz 6 Bozen',
+            notesDe: 'Südtirol Guest Card wird ausgegeben (nutzbar für öffentliche Verkehrsmittel in Südtirol).',
+            notesIt: 'Viene consegnata la Südtirol Guest Card (valida per i trasporti pubblici in Alto Adige).'
+          },
+          {
+            time: 'Abends',
+            categoryDe: 'Verpflegung',
+            categoryIt: 'Ristorazione / Pasti',
+            visibility: 'all',
+            activityDe: 'Gemeinsames Abendessen im Hotel Post Gries',
+            activityIt: 'Cena di gruppo presso l’Hotel Post Gries',
+            locationDe: 'Hotel Post Gries, Grieser Platz 6, Bozen',
+            locationIt: 'Hotel Post Gries, Grieser Platz 6, Bolzano',
+            mapsQuery: 'Hotel Post Gries Bozen',
+            notesDe: 'Im Programm vorgesehen.',
+            notesIt: 'Prevista nel programma.'
+          }
+        ]
+      },
+      {
+        day: 3,
+        dateDe: 'Montag, 04.05.2026',
+        dateIt: 'Lunedì, 04.05.2026',
+        titleDe: 'Bozen: Stadtleben, Literatur & Kultur',
+        titleIt: 'Bolzano: vita cittadina, letteratura e cultura',
+        items: [
+          {
+            time: '08:30',
+            categoryDe: 'Treffpunkt / Programm',
+            categoryIt: 'Ritrovo / Programma',
+            visibility: 'all',
+            activityDe: 'Treffpunkt mit Reiseleiter Sepp Krismer am Hotel Post Gries & Start in Bozen',
+            activityIt: 'Ritrovo con la guida Sepp Krismer all’Hotel Post Gries e inizio attività a Bolzano',
+            locationDe: 'Grieser Platz 6, 39100 Bozen',
+            locationIt: 'Piazza Gries 6, 39100 Bolzano',
+            mapsQuery: 'Grieser Platz 6 Bozen',
+            notesDe: 'Alternativ Nutzung der Südtirol Guest Card / Bus Silbernagl je nach Etappe.',
+            notesIt: 'Possibile utilizzo della Südtirol Guest Card o bus Silbernagl a seconda della tappa.'
+          },
+          {
+            time: 'Tagsüber',
+            categoryDe: 'Besichtigung / Kultur',
+            categoryIt: 'Visita / Cultura',
+            visibility: 'all',
+            activityDe: 'Kultur- & Literaturprogramm in Bozen (Lauben, Waltherplatz, Gries)',
+            activityIt: 'Programma culturale e letterario a Bolzano (Portici, Piazza Walther, Gries)',
+            locationDe: 'Zentrum / Gries, Bozen',
+            locationIt: 'Centro / Gries, Bolzano',
+            mapsQuery: 'Waltherplatz Bozen',
+            notesDe: 'Pausen und Tempo auf die Gruppe (11 Pax) abgestimmt.',
+            notesIt: 'Pause e ritmo adattati al gruppo (11 pax).'
+          },
+          {
+            time: 'Abends',
+            categoryDe: 'Verpflegung',
+            categoryIt: 'Ristorazione / Pasti',
+            visibility: 'extra',
+            activityDe: 'Abendessen in Eigenregie in Bozen',
+            activityIt: 'Cena libera / in autonomia a Bolzano',
+            locationDe: 'Bozen',
+            locationIt: 'Bolzano',
+            mapsQuery: 'Bozen Zentrum',
+            notesDe: 'In Eigenregie.',
+            notesIt: 'In autonomia (in Eigenregie).'
+          }
+        ]
+      },
+      {
+        day: 4,
+        dateDe: 'Dienstag, 05.05.2026',
+        dateIt: 'Martedì, 05.05.2026',
+        titleDe: 'Schnatterpeckaltar Lana & Weingut Manincor Kaltern',
+        titleIt: 'Altare Schnatterpeck a Lana e Tenuta Manincor a Caldaro',
+        items: [
+          {
+            time: 'Vormittag',
+            categoryDe: 'Besichtigung / Kultur',
+            categoryIt: 'Visita / Cultura',
+            visibility: 'all',
+            activityDe: 'Fahrt nach Lana & Besichtigung Schnatterpeckaltar (Spitalkirche)',
+            activityIt: 'Trasferimento a Lana e visita all’Altare Schnatterpeck (Chiesa dell’Ospedale)',
+            locationDe: 'Spitalkirche / Kirchplatz, 39011 Lana',
+            locationIt: 'Chiesa dell’Ospedale, 39011 Lana',
+            mapsQuery: 'Schnatterpeckaltar Lana',
+            notesDe: 'Einer der bedeutendsten spätgotischen Flügelaltäre im Alpenraum.',
+            notesIt: 'Uno dei più importanti altari a portelle tardo-gotici dell’arco alpino.'
+          },
+          {
+            time: 'Nachmittag',
+            categoryDe: 'Fachbesuch / Termin',
+            categoryIt: 'Visita tecnica / Appuntamento',
+            visibility: 'all',
+            activityDe: 'Weiterfahrt nach Kaltern: Besuch & Verkostung Weingut Manincor',
+            activityIt: 'Proseguimento per Caldaro: visita e degustazione presso Tenuta Manincor',
+            locationDe: 'Weingut Manincor, St. Josef am See 4, 39052 Kaltern',
+            locationIt: 'Weingut Manincor, San Giuseppe al Lago 4, 39052 Caldaro',
+            mapsQuery: 'Weingut Manincor Kaltern',
+            notesDe: 'Biodynamisches Weingut am Kalterer See; Rückfahrt nach Bozen am späten Nachmittag.',
+            notesIt: 'Tenuta biodinamica sul Lago di Caldaro; rientro a Bolzano nel tardo pomeriggio.'
+          }
+        ]
+      },
+      {
+        day: 5,
+        dateDe: 'Mittwoch, 06.05.2026',
+        dateIt: 'Mercoledì, 06.05.2026',
+        titleDe: 'Meran: Gärten von Schloss Trauttmansdorff & Palais Mamming',
+        titleIt: 'Merano: Giardini di Castel Trauttmansdorff e Palais Mamming',
+        items: [
+          {
+            time: 'Vormittag',
+            categoryDe: 'Besichtigung / Kultur',
+            categoryIt: 'Visita / Cultura',
+            visibility: 'all',
+            activityDe: 'Fahrt nach Meran & Besuch der Gärten von Schloss Trauttmansdorff',
+            activityIt: 'Trasferimento a Merano e visita ai Giardini di Castel Trauttmansdorff',
+            locationDe: 'St. Valentin-Straße 51A, 39012 Meran',
+            locationIt: 'Via San Valentino 51A, 39012 Merano',
+            mapsQuery: 'Gaerten von Schloss Trauttmansdorff Meran',
+            notesDe: 'Botanische Erlebniswelten mit Blick auf Meran; Shuttle/Zugang für mobilitätseingeschränkte Gäste verfügbar.',
+            notesIt: 'Giardini botanici con vista su Merano; supporto/accesso agevolato disponibile.'
+          },
+          {
+            time: 'Nachmittag',
+            categoryDe: 'Fachbesuch / Termin',
+            categoryIt: 'Visita tecnica / Appuntamento',
+            visibility: 'all',
+            activityDe: 'Palais Mamming Museum Meran & Meraner Lyrikpreis (Kontakt: Katrin Klotz)',
+            activityIt: 'Museo Palais Mamming a Merano e Premio di Poesia di Merano (Contatto: Katrin Klotz)',
+            locationDe: 'Palais Mamming, Pfarrplatz 6, 39012 Meran',
+            locationIt: 'Palais Mamming, Piazza Duomo 6, 39012 Merano',
+            mapsQuery: 'Palais Mamming Meran',
+            notesDe: 'Ansprechpartnerin vor Ort: Katrin Klotz (+39 347 5021279).',
+            notesIt: 'Referente in loco: Katrin Klotz (+39 347 5021279).'
+          }
+        ]
+      },
+      {
+        day: 6,
+        dateDe: 'Donnerstag, 07.05.2026',
+        dateIt: 'Giovedì, 07.05.2026',
+        titleDe: 'Kultur- & Literaturtag in Südtirol',
+        titleIt: 'Giornata culturale e letteraria in Alto Adige',
+        items: [
+          {
+            time: '09:00',
+            categoryDe: 'Treffpunkt / Programm',
+            categoryIt: 'Ritrovo / Programma',
+            visibility: 'all',
+            activityDe: 'Treffpunkt am Hotel Post Gries & Tagesprogramm mit Sepp Krismer',
+            activityIt: 'Ritrovo presso l’Hotel Post Gries e programma giornaliero con Sepp Krismer',
+            locationDe: 'Hotel Post Gries, Grieser Platz 6, 39100 Bozen',
+            locationIt: 'Hotel Post Gries, Piazza Gries 6, 39100 Bolzano',
+            mapsQuery: 'Hotel Post Gries Bozen',
+            notesDe: 'Tagesablauf gemäß Reiseleitung vor Ort.',
+            notesIt: 'Svolgimento secondo indicazioni della guida in loco.'
+          }
+        ]
+      },
+      {
+        day: 7,
+        dateDe: 'Freitag, 08.05.2026',
+        dateIt: 'Venerdì, 08.05.2026',
+        titleDe: 'Trient: Castello del Buonconsiglio & Altstadt',
+        titleIt: 'Trento: Castello del Buonconsiglio e centro storico',
+        items: [
+          {
+            time: 'Vormittag',
+            categoryDe: 'Transfer (Bus)',
+            categoryIt: 'Trasferimento (Bus)',
+            visibility: 'all',
+            activityDe: 'Fahrt von Bozen nach Trient mit Bus Silbernagl',
+            activityIt: 'Trasferimento da Bolzano a Trento con bus Silbernagl',
+            locationDe: 'Bozen -> Trient (Trento)',
+            locationIt: 'Bolzano -> Trento',
+            mapsQuery: 'Castello del Buonconsiglio Trento',
+            notesDe: 'Fahrt ins Etschtal nach Trient.',
+            notesIt: 'Viaggio lungo la Valle dell’Adige verso Trento.'
+          },
+          {
+            time: 'Mittag',
+            categoryDe: 'Besichtigung / Kultur',
+            categoryIt: 'Visita / Cultura',
+            visibility: 'all',
+            activityDe: 'Castello del Buonconsiglio (Res. Nr. 1534396-BU-08/05/2026) & Altstadt Trient',
+            activityIt: 'Castello del Buonconsiglio (Pren. n. 1534396-BU-08/05/2026) e centro di Trento',
+            locationDe: 'Castello del Buonconsiglio, Via Bernardo Clesio 5, 38122 Trento',
+            locationIt: 'Castello del Buonconsiglio, Via Bernardo Clesio 5, 38122 Trento',
+            mapsQuery: 'Castello del Buonconsiglio Via Bernardo Clesio 5 Trento',
+            notesDe: 'Reservierung 1534396-BU-08/05/2026 für 11 Pax (9 × 65+ / Senioren, 2 × Vollpreis).',
+            notesIt: 'Prenotazione 1534396-BU-08/05/2026 per 11 pax (9 × over 65 / ridotto, 2 × intero).'
+          }
+        ]
+      },
+      {
+        day: 8,
+        dateDe: 'Samstag, 09.05.2026',
+        dateIt: 'Sabato, 09.05.2026',
+        titleDe: 'Check-out in Bozen & Rückreise',
+        titleIt: 'Check-out a Bolzano e viaggio di rientro',
+        items: [
+          {
+            time: 'Vormittag',
+            categoryDe: 'Hotel / Check-out',
+            categoryIt: 'Hotel / Check-out',
+            visibility: 'all',
+            activityDe: 'Frühstück, Check-out im Hotel Post Gries & Verabschiedung',
+            activityIt: 'Colazione, check-out presso l’Hotel Post Gries e saluti',
+            locationDe: 'Hotel Post Gries, Grieser Platz 6, 39100 Bozen',
+            locationIt: 'Hotel Post Gries, Piazza Gries 6, 39100 Bolzano',
+            mapsQuery: 'Hotel Post Gries Bozen',
+            notesDe: 'Gepäck mitnehmen; Rückreise gemäß individueller bzw. Gruppenplanung.',
+            notesIt: 'Ritiro bagagli; rientro secondo pianificazione del gruppo o individuale.'
+          }
+        ]
+      }
+    ];
+
+    // -----------------------------------------------------------------------
+    // 3. PASSENGERS DATA ("MEINE TICKETS" / "I MIEI TICKET")
+    // -----------------------------------------------------------------------
+    const PASSENGERS = [
+      {
+        id: 'PAX-01',
+        lastName: 'Lohse',
+        firstName: 'Barbara',
+        pin: '1954',
+        tariffDe: '65+ / Senior',
+        tariffIt: 'Over 65 / Ridotto',
+        roomInnsbruckDe: 'EZ (Einzelzimmer) – Aufzug & Dusche berücksichtigt',
+        roomInnsbruckIt: 'Singola (EZ) – Ascensore e doccia considerati',
+        roomBozenDe: 'EZ im Hotel Post Gries – Aufzug & barrierearme Lösung',
+        roomBozenIt: 'Singola all’Hotel Post Gries – Ascensore e accesso agevolato',
+        mobilityNoteDe: 'Wichtiger Hinweis: PKW-Zufahrt auf Schloss Runkelstein am 03.05.2026 organisiert; Aufzug und Dusche im Zimmer eingeplant.',
+        mobilityNoteIt: 'Nota importante: accesso in auto a Castel Roncolo organizzato il 03.05.2026; ascensore e doccia previsti.',
+        tickets: [
+          {
+            titleDe: 'Hotelvoucher: Café Central Innsbruck (02.–03.05.2026)',
+            titleIt: 'Voucher Hotel: Café Central Innsbruck (02.–03.05.2026)',
+            code: 'PRM-INN-01-LOH',
+            detailDe: '1 ÜN im EZ · Aufzug & Dusche · Gruppenbuchung Büchergilde',
+            detailIt: '1 notte in singola · Ascensore e doccia · Prenotazione gruppo Büchergilde'
+          },
+          {
+            titleDe: 'Hotelvoucher & Südtirol Guest Card: Post Gries Bozen (03.–09.05.2026)',
+            titleIt: 'Voucher Hotel & Südtirol Guest Card: Post Gries Bolzano (03.–09.05.2026)',
+            code: 'PRM-BZO-01-LOH',
+            detailDe: '6 ÜN inkl. Halbpension-Abendessen am 03.05. & Südtirol Guest Card',
+            detailIt: '6 notti incl. cena del 03.05. e Südtirol Guest Card'
+          },
+          {
+            titleDe: 'Schloss Runkelstein (03.05.2026) – PKW-Zufahrt',
+            titleIt: 'Castel Roncolo (03.05.2026) – Accesso auto',
+            code: 'RUNK-0305-LOH',
+            detailDe: 'Eintritt inkludiert · Zufahrt per PKW bis zum Burgbereich',
+            detailIt: 'Ingresso incluso · Accesso in auto fino all’area del castello'
+          },
+          {
+            titleDe: 'Castello del Buonconsiglio Trient (08.05.2026)',
+            titleIt: 'Castello del Buonconsiglio Trento (08.05.2026)',
+            code: 'Res. Nr. 1534396-BU-08/05/2026',
+            detailDe: 'Tarifgruppe 1 von 9 (65+ / Senioren) · Gruppe Büchergilde (11 Pax)',
+            detailIt: 'Fascia 1 di 9 (Over 65 / Ridotto) · Gruppo Büchergilde (11 pax)'
+          }
+        ]
+      },
+      {
+        id: 'PAX-02',
+        lastName: 'Mohr-Schaaff',
+        firstName: 'Gruppenleiter',
+        pin: '1956',
+        tariffDe: '65+ / Gruppenleitung',
+        tariffIt: 'Over 65 / Capogruppo',
+        roomInnsbruckDe: 'EZ / Gruppenleitung · Hotel Restaurant Café Central',
+        roomInnsbruckIt: 'Singola / Capogruppo · Hotel Restaurant Café Central',
+        roomBozenDe: 'EZ / Gruppenleitung · Hotel Post Gries (Südtirol Guest Card)',
+        roomBozenIt: 'Singola / Capogruppo · Hotel Post Gries (Südtirol Guest Card)',
+        mobilityNoteDe: 'Gruppenleitung Büchergilde · Tel. +49 1514 6103221 · Abstimmung mit Reiseleitung Sepp Krismer.',
+        mobilityNoteIt: 'Capogruppo Büchergilde · Tel. +49 1514 6103221 · Coordinamento con la guida Sepp Krismer.',
+        tickets: [
+          {
+            titleDe: 'Gruppen- & Hotelvoucher: Café Central Innsbruck',
+            titleIt: 'Voucher Gruppo & Hotel: Café Central Innsbruck',
+            code: 'PRM-INN-GL-02',
+            detailDe: '02.–03.05.2026 · Treffpunkt 16:30 Hotellobby',
+            detailIt: '02.–03.05.2026 · Ritrovo ore 16:30 hall hotel'
+          },
+          {
+            titleDe: 'Hotelvoucher & Südtirol Guest Card: Post Gries Bozen',
+            titleIt: 'Voucher Hotel & Südtirol Guest Card: Post Gries Bolzano',
+            code: 'PRM-BZO-GL-02',
+            detailDe: '03.–09.05.2026 · Gruppenkoordination mit PRIMUS & Bus Silbernagl',
+            detailIt: '03.–09.05.2026 · Coordinamento gruppo con PRIMUS e bus Silbernagl'
+          },
+          {
+            titleDe: 'Castello del Buonconsiglio Trient (08.05.2026)',
+            titleIt: 'Castello del Buonconsiglio Trento (08.05.2026)',
+            code: 'Res. Nr. 1534396-BU-08/05/2026',
+            detailDe: 'Gruppenreservierung 11 Pax (9 × 65+, 2 × Vollpreis)',
+            detailIt: 'Prenotazione gruppo 11 pax (9 × Over 65, 2 × Intero)'
+          }
+        ]
+      },
+      {
+        id: 'PAX-10',
+        lastName: 'Teilnehmer 10',
+        firstName: 'Vorname',
+        pin: '1972',
+        tariffDe: 'Vollpreis (Erwachsene)',
+        tariffIt: 'Tariffa Intera (Adulti)',
+        roomInnsbruckDe: 'DZ Twin / EZ gemäß Zimmerliste · Café Central',
+        roomInnsbruckIt: 'Doppia Twin / Singola da lista camere · Café Central',
+        roomBozenDe: 'Hotel Post Gries Bozen · inkl. Südtirol Guest Card',
+        roomBozenIt: 'Hotel Post Gries Bolzano · incl. Südtirol Guest Card',
+        mobilityNoteDe: 'Standard-Gruppenprogramm · Tarif: Vollpreis (1 von 2 Vollpreis-Tickets in der Gruppe).',
+        mobilityNoteIt: 'Programma standard di gruppo · Tariffa: Intero (1 dei 2 biglietti interi del gruppo).',
+        tickets: [
+          {
+            titleDe: 'Hotelvoucher: Café Central Innsbruck (02.–03.05.2026)',
+            titleIt: 'Voucher Hotel: Café Central Innsbruck (02.–03.05.2026)',
+            code: 'PRM-INN-10',
+            detailDe: 'Gruppenbuchung Büchergilde (11 Pax)',
+            detailIt: 'Prenotazione gruppo Büchergilde (11 pax)'
+          },
+          {
+            titleDe: 'Hotelvoucher & Südtirol Guest Card: Post Gries Bozen',
+            titleIt: 'Voucher Hotel & Südtirol Guest Card: Post Gries Bolzano',
+            code: 'PRM-BZO-10',
+            detailDe: '03.–09.05.2026 · Südtirol Guest Card',
+            detailIt: '03.–09.05.2026 · Südtirol Guest Card'
+          },
+          {
+            titleDe: 'Castello del Buonconsiglio Trient (08.05.2026)',
+            titleIt: 'Castello del Buonconsiglio Trento (08.05.2026)',
+            code: 'Res. Nr. 1534396-BU-08/05/2026',
+            detailDe: 'Vollpreis-Ticket (1 von 2 Vollpreis-Plätzen)',
+            detailIt: 'Biglietto Intero (1 dei 2 posti a tariffa intera)'
+          }
+        ]
+      }
+    ];
+
+    // -----------------------------------------------------------------------
+    // 4. POI / SEHENSWÜRDIGKEITEN DATA
+    // -----------------------------------------------------------------------
+    const POI_ITEMS = [
+      {
+        titleDe: 'Dom zu St. Jakob & Wagnersche Buchhandlung',
+        titleIt: 'Duomo di San Giacomo & Wagnersche Buchhandlung',
+        cityDe: 'Innsbruck (Tag 1)',
+        cityIt: 'Innsbruck (Giorno 1)',
+        mapsQuery: 'Dom zu St. Jakob Innsbruck',
+        descDe: 'Barocker Stadtdom im Herzen Innsbrucks sowie traditionsreiche Buchhandlung als Auftakt der Kultur- und Literaturreise.',
+        descIt: 'Duomo barocco nel cuore di Innsbruck e storica libreria a tema letterario per l’avvio del viaggio.',
+        tipDe: 'Bequemes Schuhwerk für die Altstadt; Start ab Café Central (Gilmstraße 5).',
+        tipIt: 'Scarpe comode per il centro storico; partenza dal Café Central (Gilmstraße 5).'
+      },
+      {
+        titleDe: 'Schloss Runkelstein',
+        titleIt: 'Castel Roncolo',
+        cityDe: 'Bozen / Runkelstein (Tag 2)',
+        cityIt: 'Bolzano / Roncolo (Giorno 2)',
+        mapsQuery: 'Schloss Runkelstein Bozen',
+        descDe: 'Berühmt für den weltweit umfangreichsten profanen Freskenzyklus des Mittelalters mit höfischen und literarischen Motiven.',
+        descIt: 'Celebre per il più vasto ciclo di affreschi profani medievali con scene cortesi e letterarie.',
+        tipDe: 'PKW-Zufahrt für Frau Barbara Lohse am 03.05.2026 eingeplant; Treppen im Burginneren beachten.',
+        tipIt: 'Accesso in auto previsto per la Sig.ra Barbara Lohse il 03.05.2026; attenzione alle scale interne.'
+      },
+      {
+        titleDe: 'Schnatterpeckaltar Lana & Weingut Manincor',
+        titleIt: 'Altare Schnatterpeck a Lana & Tenuta Manincor',
+        cityDe: 'Lana & Kaltern (Tag 4)',
+        cityIt: 'Lana & Caldaro (Giorno 4)',
+        mapsQuery: 'Weingut Manincor Kaltern',
+        descDe: 'Spätgotischer Schnitzaltar von Hans Schnatterpeck in Lana sowie biodynamischer Weingenuss am Kalterer See bei Manincor.',
+        descIt: 'Altare ligneo tardo-gotico di Hans Schnatterpeck a Lana e degustazione biodinamica sul Lago di Caldaro a Manincor.',
+        tipDe: 'Sonnenschutz und ausreichend Wasser bei Spaziergängen zwischen Weingut und See.',
+        tipIt: 'Protezione solare e acqua consigliate durante le passeggiate tra tenuta e lago.'
+      },
+      {
+        titleDe: 'Gärten von Schloss Trauttmansdorff & Palais Mamming',
+        titleIt: 'Giardini di Castel Trauttmansdorff & Palais Mamming',
+        cityDe: 'Meran (Tag 5)',
+        cityIt: 'Merano (Giorno 5)',
+        mapsQuery: 'Palais Mamming Meran',
+        descDe: 'Botanische Terrassengärten über Meran sowie Stadtgeschichtliches Museum Palais Mamming & Meraner Lyrikpreis (Katrin Klotz).',
+        descIt: 'Giardini botanici terrazzati su Merano, Museo civico Palais Mamming e Premio di Poesia di Merano (Katrin Klotz).',
+        tipDe: 'Kontakt Meraner Lyrikpreis: Katrin Klotz (+39 347 5021279).',
+        tipIt: 'Contatto Premio Poesia Merano: Katrin Klotz (+39 347 5021279).'
+      },
+      {
+        titleDe: 'Castello del Buonconsiglio & Altstadt Trient',
+        titleIt: 'Castello del Buonconsiglio & Centro di Trento',
+        cityDe: 'Trient / Trento (Tag 7)',
+        cityIt: 'Trento (Giorno 7)',
+        mapsQuery: 'Castello del Buonconsiglio Trento',
+        descDe: 'Ehemalige Residenz der Fürstbischöfe von Trient mit prachtvollen Sälen und Renaissance-Flügel (Magno Palazzo).',
+        descIt: 'Antica residenza dei principi vescovi di Trento con sale affrescate e il rinascimentale Magno Palazzo.',
+        tipDe: 'Reservierung Res. Nr. 1534396-BU-08/05/2026 für 11 Pax (9 × 65+, 2 × Vollpreis).',
+        tipIt: 'Prenotazione Res. Nr. 1534396-BU-08/05/2026 per 11 pax (9 × Over 65, 2 × Intero).'
+      }
+    ];
+
+    // -----------------------------------------------------------------------
+    // 5. CONTACTS DATA ("KONTAKTE & SOS")
+    // -----------------------------------------------------------------------
+    const CONTACTS_LIST = [
+      {
+        roleDe: 'PRIMUS Büro (Bozen)',
+        roleIt: 'Ufficio PRIMUS (Bolzano)',
+        name: 'Stefania Bernardini',
+        phone: '+39 0471 059906',
+        noteDe: 'Reiseplanung & Organisation · PRIMUS Touristik',
+        noteIt: 'Pianificazione e organizzazione · PRIMUS Touristik'
+      },
+      {
+        roleDe: 'PRIMUS 24h Notfall',
+        roleIt: 'Emergenza PRIMUS 24h',
+        name: 'PRIMUS Notfalldienst',
+        phone: '+39 333 4690267',
+        noteDe: '24-Stunden-Bereitschaft bei dringenden Reiseanliegen',
+        noteIt: 'Reperibilità 24 ore su 24 per urgenze di viaggio'
+      },
+      {
+        roleDe: 'Busunternehmen Silbernagl (24h Notruf)',
+        roleIt: 'Autobus Silbernagl (Emergenza 24h)',
+        name: 'Silbernagl 24h Notruf',
+        phone: '+39 0471 1393030',
+        noteDe: 'Busfahrten, Transfers & Fahrzeugdisposition',
+        noteIt: 'Servizi bus, trasferimenti e gestione mezzo'
+      },
+      {
+        roleDe: 'Gruppenleiter Büchergilde',
+        roleIt: 'Capogruppo Büchergilde',
+        name: 'Herr Mohr-Schaaff',
+        phone: '+49 1514 6103221',
+        noteDe: 'Gruppenleitung & Koordination vor Ort',
+        noteIt: 'Capogruppo e coordinamento sul posto'
+      },
+      {
+        roleDe: 'Reiseleiter Südtirol',
+        roleIt: 'Accompagnatore / Guida Alto Adige',
+        name: 'Sepp Krismer',
+        phone: '+39 328 5725461',
+        noteDe: 'Zustieg ab 03.05.2026 (07:30 in Klausen)',
+        noteIt: 'In servizio dal 03.05.2026 (salita ore 07:30 a Chiusa)'
+      },
+      {
+        roleDe: 'Reiseleitung / Partner',
+        roleIt: 'Guida / Collaboratore',
+        name: 'Oswald Stimpfl',
+        phone: '+39 348 5122660',
+        noteDe: 'Reiseleitung & Kulturprogramm',
+        noteIt: 'Accompagnamento e programma culturale'
+      },
+      {
+        roleDe: 'Meraner Lyrikpreis',
+        roleIt: 'Premio di Poesia di Merano',
+        name: 'Katrin Klotz',
+        phone: '+39 347 5021279',
+        noteDe: 'Termin & Programm Palais Mamming / Lyrikpreis in Meran',
+        noteIt: 'Programma Palais Mamming / Premio Poesia a Merano'
+      }
+    ];
+
+    // -----------------------------------------------------------------------
+    // 6. UI TRANSLATIONS (DE / IT)
+    // -----------------------------------------------------------------------
+    const I18N = {
+      de: {
+        headerSubtitle: 'Kultur- & Literaturreise Büchergilde · 02.–09.05.2026',
+        qrBtnLabel: 'QR-Code',
+        qrScanBadge: 'QR-Code erkannt · PRM-2026-BG05',
+        qrModalDesc: 'Scannen Sie den QR-Code, um die <strong class="text-white">Reiseplanliste</strong> für die Büchergilde-Reise (Innsbruck – Südtirol) zu öffnen.',
+        qrScanBtn: 'QR-Code scannen & Reiseplan öffnen',
+        qrSkipBtn: 'Direkt zur Reiseplanliste wechseln',
+        tabItinerary: 'Reiseplanliste',
+        tabTickets: 'Meine Tickets',
+        tabPoi: 'Sehenswürdigkeiten',
+        tabContacts: 'Kontakte & SOS',
+        tabAi: 'KI-Assistent',
+        badgeGroupTrip: 'Gruppenreise · Kultur & Literatur',
+        tripMainTitle: 'Kultur- & Literaturreise Büchergilde: Innsbruck – Südtirol',
+        tripMainDesc: '8 Tage / 7 Nächte · Busreise mit Unternehmen Silbernagl · Reiseleitung & Fachführung',
+        quickOpenTicketsBtn: 'Meine Tickets öffnen',
+        kpiPaxLabel: 'Teilnehmer & Zimmer',
+        kpiPaxSub: '9 × 65+ / Senioren · 2 × Vollpreis',
+        kpiHotelsLabel: 'Hotels',
+        kpiHotelsSub: 'Innsbruck & Bozen (Südtirol Guest Card)',
+        kpiBusLabel: 'Bus & Transfer',
+        kpiBusSub: '24h Notruf: +39 0471 1393030',
+        kpiMobilityLabel: 'Barrierefreiheit & Hinweis',
+        kpiMobilitySub: 'Runkelstein PKW-Zufahrt · Aufzug/Dusche',
+        staffToggleLabel: '„Nur Staff / Guide“-Zeilen anzeigen',
+        legendAll: 'Alle (Kunde + Staff)',
+        legendStaff: 'Nur Staff / Guide',
+        legendExtra: 'In Eigenregie / Fakultativ',
+        allDaysLabel: 'Alle Tage',
+        dayPrefix: 'Tag',
+        navButton: 'Navigation (Maps)',
+        ticketsSectionTitle: 'Meine Tickets & Reiseunterlagen',
+        ticketsSectionDesc: 'Melden Sie sich mit Nachname, Vorname und Geburtsjahr/PIN an, um Ihre Zimmerzuteilung, Hinweise und Eintrittskarten einzusehen.',
+        logoutPassengerBtn: 'Abmelden / Wechsel',
+        quickFillLabel: 'Schnelltest — Beispiel-Teilnehmer laden:',
+        labelNachname: 'Nachname',
+        labelVorname: 'Vorname',
+        labelPin: 'PIN / Geburtsjahr',
+        loginSubmitBtn: 'Tickets anzeigen',
+        loginErrorNotFound: 'Kein passender Teilnehmer gefunden. Bitte prüfen Sie Nachname, Vorname und Geburtsjahr/PIN oder nutzen Sie einen Schnelltest-Button.',
+        poiSectionTitle: 'Sehenswürdigkeiten & Programmpunkte (POI)',
+        poiSectionDesc: 'Wichtige Stationen unserer Route zwischen Innsbruck, Bozen, Lana, Kaltern, Meran und Trient – inklusive Zugangshinweisen und Navigation.',
+        sosBadgeText: 'Notruf / Emergenza',
+        sosTitleText: 'Europäischer Notruf · SOS 112',
+        sosDescText: 'Polizei, Feuerwehr & Rettungsdienst (Italien & Österreich / EU) – rund um die Uhr kostenlos erreichbar.',
+        callBtn: 'Anrufen',
+        copyBtn: 'Kopieren',
+        copiedToast: 'In die Zwischenablage kopiert:',
+        aiBadgeText: 'PRIMUS Reiseassistent · Verifizierte Reisedaten',
+        aiTitleText: 'KI-Reiseassistent für die Büchergilde-Reise',
+        aiDescText: 'Stellt gezielte Fragen zu Zeiten, Treffpunkten, Barrierefreiheit (Frau Lohse), Tickets (Runkelstein, Buonconsiglio, Palais Mamming) oder Notfallnummern. Gesicherte Reiseinfos werden klar von allgemeinen Tipps getrennt.',
+        aiQuickPromptsLabel: 'Schnellfragen testen:',
+        aiInputPlaceholder: 'Frage zum Reiseplan, Treffpunkt oder Ticket stellen...',
+        aiSendBtn: 'Senden',
+        qrUrlInputLabel: 'Ziel-URL für echten QR-Code',
+        qrResetUrlBtn: 'Standard-Link',
+        qrCopyUrlBtn: 'Link kopieren',
+        qrEncodedLabel: 'Codiert:',
+        publishBadgeText: 'Smartphone-Scan & Web-Veröffentlichung',
+        publishGuideTitle: 'Wie veröffentlichen und mit dem Handy testen?',
+        publishOpenQrBtn: 'QR-Generator öffnen',
+        publishGuideIntro: 'Damit die Handykamera beim Scannen des QR-Codes wirklich diese Web-App öffnet, benötigt die HTML-Datei eine öffentliche https://-Adresse (nicht nur eine lokale Datei auf dem Computer).',
+        pubStep1Title: '1. HTML-Datei online hosten',
+        pubStep1Desc: 'Laden Sie primus_reiseplan_buechergilde.html (z. B. als index.html) auf einen Webspace/Server von PRIMUS, GitHub Pages oder Netlify hoch, um eine echte https://-URL zu erhalten.',
+        pubStep2Title: '2. Echten Link im QR-Generator setzen',
+        pubStep2Desc: 'Fügen Sie die veröffentlichte https://-Adresse im Feld „Ziel-URL für echten QR-Code“ ein. Der QR-Code wird sofort neu und echt berechnet.',
+        pubStep3Title: '3. Mit iPhone / Android scannen',
+        pubStep3Desc: 'Richten Sie die Smartphone-Kamera auf den angezeigten QR-Code und tippen Sie auf den Link, um Reiseplanliste, Meine Tickets, Sehenswürdigkeiten, Kontakte & SOS 112 sowie KI-Assistent zu öffnen.',
+        footerPrototypeNote: 'Interaktiver Prototyp · Reiseplan Büchergilde (02.–09.05.2026)',
+        aiWelcome: 'Grüß Gott! Ich bin Ihr <strong>PRIMUS Reiseassistent</strong> für die Büchergilde-Reise (02.–09.05.2026). Ich beantworte Fragen auf Basis der geprüften Reiseplan-Daten – und trenne bestätigte Programmpunkte klar von allgemeinen Hinweisen.',
+        quickPrompts: [
+          'Wann und wo treffen wir Sepp Krismer am 03.05?',
+          'Wie funktioniert der Zugang für Frau Lohse auf Schloss Runkelstein?',
+          'Welche Notfallnummer hat Silbernagl?',
+          'Wo ist die Reservierung für Schloss Buonconsiglio?'
+        ]
+      },
+      it: {
+        headerSubtitle: 'Viaggio culturale e letterario Büchergilde · 02.–09.05.2026',
+        qrBtnLabel: 'QR Code',
+        qrScanBadge: 'QR Code rilevato · PRM-2026-BG05',
+        qrModalDesc: 'Scansiona il QR Code per aprire la <strong class="text-white">Reiseplanliste</strong> del viaggio Büchergilde (Innsbruck – Alto Adige).',
+        qrScanBtn: 'Scansiona QR Code e apri programma',
+        qrSkipBtn: 'Vai direttamente alla Reiseplanliste',
+        tabItinerary: 'Reiseplanliste',
+        tabTickets: 'I miei ticket',
+        tabPoi: 'Luoghi d’interesse',
+        tabContacts: 'Contatti & SOS',
+        tabAi: 'Assistente AI',
+        badgeGroupTrip: 'Viaggio di gruppo · Cultura & Letteratura',
+        tripMainTitle: 'Viaggio culturale e letterario Büchergilde: Innsbruck – Alto Adige',
+        tripMainDesc: '8 giorni / 7 notti · Bus Silbernagl · Accompagnamento e visite culturali',
+        quickOpenTicketsBtn: 'Apri i miei ticket',
+        kpiPaxLabel: 'Partecipanti & Camere',
+        kpiPaxSub: '9 × Over 65 / Ridotto · 2 × Intero',
+        kpiHotelsLabel: 'Hotel',
+        kpiHotelsSub: 'Innsbruck & Bolzano (Südtirol Guest Card)',
+        kpiBusLabel: 'Bus & Trasferimenti',
+        kpiBusSub: 'Emergenza 24h: +39 0471 1393030',
+        kpiMobilityLabel: 'Accessibilità & Note',
+        kpiMobilitySub: 'Roncolo accesso auto · Ascensore/doccia',
+        staffToggleLabel: 'Mostra righe „Solo Staff / Guida“',
+        legendAll: 'Tutti (Cliente + Staff)',
+        legendStaff: 'Solo Staff / Guida',
+        legendExtra: 'In autonomia / Facoltativo',
+        allDaysLabel: 'Tutti i giorni',
+        dayPrefix: 'Giorno',
+        navButton: 'Navigazione (Maps)',
+        ticketsSectionTitle: 'I miei ticket & Documenti personali',
+        ticketsSectionDesc: 'Accedi con Cognome, Nome e Anno di nascita/PIN per visualizzare camera assegnata, note e biglietti/voucher.',
+        logoutPassengerBtn: 'Esci / Cambia',
+        quickFillLabel: 'Test rapido — Carica un partecipante di esempio:',
+        labelNachname: 'Cognome (Nachname)',
+        labelVorname: 'Nome (Vorname)',
+        labelPin: 'PIN / Anno di nascita',
+        loginSubmitBtn: 'Mostra ticket',
+        loginErrorNotFound: 'Nessun partecipante trovato. Verifica Cognome, Nome e Anno di nascita/PIN oppure usa un pulsante di test rapido.',
+        poiSectionTitle: 'Luoghi d’interesse & Tappe (POI)',
+        poiSectionDesc: 'Tappe principali del percorso tra Innsbruck, Bolzano, Lana, Caldaro, Merano e Trento – con note pratiche e navigazione.',
+        sosBadgeText: 'Emergenza / Notruf',
+        sosTitleText: 'Numero Unico Emergenze · SOS 112',
+        sosDescText: 'Polizia, Vigili del Fuoco e Ambulanza / Soccorso (Italia, Austria e UE) – attivo 24 ore su 24.',
+        callBtn: 'Chiama',
+        copyBtn: 'Copia',
+        copiedToast: 'Copiato negli appunti:',
+        aiBadgeText: 'Assistente AI PRIMUS · Dati di viaggio verificati',
+        aiTitleText: 'Assistente AI per il viaggio Büchergilde',
+        aiDescText: 'Chiedi informazioni su orari, ritrovi, accessibilità (Sig.ra Lohse), ticket (Castel Roncolo, Buonconsiglio, Palais Mamming) o contatti d’emergenza. I dati certi del viaggio sono distinti dai consigli generali.',
+        aiQuickPromptsLabel: 'Domande rapide da provare:',
+        aiInputPlaceholder: 'Scrivi una domanda su programma, ritrovo o ticket...',
+        aiSendBtn: 'Invia',
+        qrUrlInputLabel: 'URL di destinazione per QR Code reale',
+        qrResetUrlBtn: 'Link predefinito',
+        qrCopyUrlBtn: 'Copia link',
+        qrEncodedLabel: 'Codificato:',
+        publishBadgeText: 'Scansione smartphone & Pubblicazione web',
+        publishGuideTitle: 'Come pubblicarlo e testarlo con il telefono?',
+        publishOpenQrBtn: 'Apri generatore QR',
+        publishGuideIntro: 'Affinché la fotocamera del telefono apra davvero questa Web App scansionando il QR Code, il file HTML deve essere raggiungibile tramite un indirizzo pubblico https:// (non solo come file locale sul computer).',
+        pubStep1Title: '1. Pubblica il file HTML online',
+        pubStep1Desc: 'Carica primus_reiseplan_buechergilde.html (ad es. come index.html) su uno spazio web/server PRIMUS, GitHub Pages o Netlify per ottenere un URL https:// reale.',
+        pubStep2Title: '2. Inserisci il link reale nel generatore QR',
+        pubStep2Desc: 'Incolla l’indirizzo https:// pubblicato nel campo „URL di destinazione per QR Code reale“: il QR Code viene ricalcolato subito in modo autentico.',
+        pubStep3Title: '3. Scansiona con iPhone o Android',
+        pubStep3Desc: 'Inquadra il QR Code con la fotocamera dello smartphone e tocca il link per aprire Reiseplanliste, I miei ticket, Luoghi d’interesse, Contatti & SOS 112 e Assistente AI.',
+        footerPrototypeNote: 'Prototipo interattivo · Reiseplan Büchergilde (02.–09.05.2026)',
+        aiWelcome: 'Ciao! Sono il tuo <strong>Assistente AI PRIMUS</strong> per il viaggio Büchergilde (02.–09.05.2026). Rispondo in base ai dati verificati del programma, distinguendo chiaramente le informazioni ufficiali dai suggerimenti generali.',
+        quickPrompts: [
+          'Quando e dove incontriamo Sepp Krismer il 03.05?',
+          'Come funziona l’accesso per la Sig.ra Lohse a Castel Roncolo?',
+          'Qual è il numero d’emergenza di Silbernagl?',
+          'Dov’è la prenotazione per il Castello del Buonconsiglio?'
+        ]
+      }
+    };
+
+    // -----------------------------------------------------------------------
+    // 7. REAL DYNAMIC QR CODE GENERATOR (qrcodejs + SVG MATRIX FALLBACK)
+    // -----------------------------------------------------------------------
+    function syncQrInputAndRender() {
+      const inputEl = document.getElementById('qrTargetUrlInput');
+      if (inputEl && document.activeElement !== inputEl) {
+        inputEl.value = state.qrUrl;
+      }
+      renderRealQrCode(state.qrUrl);
+    }
+
+    function updateRealQrCode() {
+      const inputEl = document.getElementById('qrTargetUrlInput');
+      const rawVal = (inputEl ? inputEl.value : state.qrUrl).trim();
+      state.qrUrl = rawVal || DEFAULT_QR_URL;
+      renderRealQrCode(state.qrUrl);
+    }
+
+    function resetDefaultQrUrl() {
+      state.qrUrl = DEFAULT_QR_URL;
+      const inputEl = document.getElementById('qrTargetUrlInput');
+      if (inputEl) inputEl.value = DEFAULT_QR_URL;
+      renderRealQrCode(DEFAULT_QR_URL);
+    }
+
+    function copyCurrentQrUrl() {
+      copyToClipboard(state.qrUrl);
+    }
+
+    function renderRealQrCode(targetText) {
+      const container = document.getElementById('realQrContainer');
+      const previewEl = document.getElementById('qrEncodedPreview');
+      if (!container) return;
+
+      const cleanText = (targetText && targetText.trim()) ? targetText.trim() : DEFAULT_QR_URL;
+      const encodedLabel = I18N[state.lang].qrEncodedLabel;
+      if (previewEl) {
+        previewEl.textContent = `${encodedLabel} ${cleanText}`;
+      }
+
+      container.innerHTML = '';
+      try {
+        if (typeof window.QRCode === 'function') {
+          qrCodeInstance = new window.QRCode(container, {
+            text: cleanText,
+            width: 152,
+            height: 152,
+            colorDark: '#333840',
+            colorLight: '#FFFFFF',
+            correctLevel: window.QRCode.CorrectLevel ? window.QRCode.CorrectLevel.M : 1
+          });
+          // Ensure generated canvas/img fits cleanly inside container
+          const canvas = container.querySelector('canvas');
+          const img = container.querySelector('img');
+          if (canvas) {
+            canvas.style.maxWidth = '100%';
+            canvas.style.height = 'auto';
+          }
+          if (img) {
+            img.style.maxWidth = '100%';
+            img.style.height = 'auto';
+          }
+        } else {
+          renderDeterministicMatrixFallback(container, cleanText);
+        }
+      } catch (err) {
+        renderDeterministicMatrixFallback(container, cleanText);
+      }
+    }
+
+    // Deterministic matrix fallback when external CDN script is blocked/offline
+    function renderDeterministicMatrixFallback(container, text) {
+      const size = 21;
+      const cell = 7;
+      let hash = 2166136261;
+      for (let i = 0; i < text.length; i++) {
+        hash ^= text.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+      }
+
+      const isFinder = (r, c) => {
+        const inTopLeft = r < 7 && c < 7;
+        const inTopRight = r < 7 && c >= size - 7;
+        const inBottomLeft = r >= size - 7 && c < 7;
+        if (!inTopLeft && !inTopRight && !inBottomLeft) return null;
+        const lr = inTopRight ? r : (inBottomLeft ? r - (size - 7) : r);
+        const lc = inTopRight ? c - (size - 7) : (inBottomLeft ? c : c);
+        const border = lr === 0 || lr === 6 || lc === 0 || lc === 6;
+        const center = lr >= 2 && lr <= 4 && lc >= 2 && lc <= 4;
+        return (border || center) ? '#333840' : '#FFFFFF';
+      };
+
+      let rects = `<rect width="${size * cell}" height="${size * cell}" fill="#FFFFFF"/>`;
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          const finderFill = isFinder(r, c);
+          if (finderFill) {
+            rects += `<rect x="${c * cell}" y="${r * cell}" width="${cell}" height="${cell}" fill="${finderFill}"/>`;
+          } else {
+            const bit = ((hash >>> ((r * size + c) % 31)) ^ (r * 13 + c * 7)) & 1;
+            if (bit === 1) {
+              rects += `<rect x="${c * cell}" y="${r * cell}" width="${cell}" height="${cell}" fill="#333840"/>`;
+            }
+          }
+        }
+      }
+      container.innerHTML = `<svg viewBox="0 0 ${size * cell} ${size * cell}" class="w-40 h-40" xmlns="http://www.w3.org/2000/svg">${rects}</svg>`;
+    }
+
+    // -----------------------------------------------------------------------
+    // 8. LANGUAGE & MODAL / TAB CONTROLS
+    // -----------------------------------------------------------------------
+    function setLanguage(lang) {
+      state.lang = lang;
+      document.documentElement.lang = lang;
+
+      // Update toggle buttons in header & QR modal
+      const activeClasses = ['bg-primusYellow', 'text-primusCharcoal', 'shadow-2xs'];
+      const inactiveClasses = ['text-primusGreyText', 'hover:text-primusCharcoal'];
+
+      ['langDeBtn', 'modalLangDe'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.className = 'px-2.5 py-1 rounded-lg text-xs font-bold transition ' + (lang === 'de' ? activeClasses.join(' ') : inactiveClasses.join(' '));
+      });
+
+      ['langItBtn', 'modalLangIt'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.className = 'px-2.5 py-1 rounded-lg text-xs font-bold transition ' + (lang === 'it' ? activeClasses.join(' ') : inactiveClasses.join(' '));
+      });
+
+      const t = I18N[lang];
+      document.getElementById('headerSubtitle').textContent = t.headerSubtitle;
+      document.getElementById('qrBtnLabel').textContent = t.qrBtnLabel;
+      document.getElementById('qrScanBadge').innerHTML = `<span class="w-2 h-2 rounded-full bg-primusYellow animate-pulse"></span> ${t.qrScanBadge}`;
+      document.getElementById('qrModalDesc').innerHTML = t.qrModalDesc;
+      document.getElementById('qrScanBtn').querySelector('span').textContent = t.qrScanBtn;
+      document.getElementById('qrSkipBtn').textContent = t.qrSkipBtn;
+
+      document.getElementById('tabLabelItinerary').textContent = t.tabItinerary;
+      document.getElementById('tabLabelTickets').textContent = t.tabTickets;
+      document.getElementById('tabLabelPoi').textContent = t.tabPoi;
+      document.getElementById('tabLabelContacts').textContent = t.tabContacts;
+      document.getElementById('tabLabelAi').textContent = t.tabAi;
+
+      document.getElementById('badgeGroupTrip').textContent = t.badgeGroupTrip;
+      document.getElementById('tripMainTitle').textContent = t.tripMainTitle;
+      document.getElementById('tripMainDesc').textContent = t.tripMainDesc;
+      document.getElementById('quickOpenTicketsBtn').textContent = t.quickOpenTicketsBtn;
+
+      document.getElementById('kpiPaxLabel').textContent = t.kpiPaxLabel;
+      document.getElementById('kpiPaxSub').textContent = t.kpiPaxSub;
+      document.getElementById('kpiHotelsLabel').textContent = t.kpiHotelsLabel;
+      document.getElementById('kpiHotelsSub').textContent = t.kpiHotelsSub;
+      document.getElementById('kpiBusLabel').textContent = t.kpiBusLabel;
+      document.getElementById('kpiBusSub').textContent = t.kpiBusSub;
+      document.getElementById('kpiMobilityLabel').textContent = t.kpiMobilityLabel;
+      document.getElementById('kpiMobilitySub').textContent = t.kpiMobilitySub;
+
+      document.getElementById('staffToggleLabel').textContent = t.staffToggleLabel;
+      document.getElementById('legendAll').textContent = t.legendAll;
+      document.getElementById('legendStaff').textContent = t.legendStaff;
+      document.getElementById('legendExtra').textContent = t.legendExtra;
+
+      document.getElementById('ticketsSectionTitle').textContent = t.ticketsSectionTitle;
+      document.getElementById('ticketsSectionDesc').textContent = t.ticketsSectionDesc;
+      document.getElementById('logoutPassengerBtn').textContent = t.logoutPassengerBtn;
+      document.getElementById('quickFillLabel').textContent = t.quickFillLabel;
+      document.getElementById('labelNachname').textContent = t.labelNachname;
+      document.getElementById('labelVorname').textContent = t.labelVorname;
+      document.getElementById('labelPin').textContent = t.labelPin;
+      document.getElementById('loginSubmitBtn').textContent = t.loginSubmitBtn;
+
+      document.getElementById('poiSectionTitle').textContent = t.poiSectionTitle;
+      document.getElementById('poiSectionDesc').textContent = t.poiSectionDesc;
+
+      document.getElementById('sosBadgeText').textContent = t.sosBadgeText;
+      document.getElementById('sosTitleText').textContent = t.sosTitleText;
+      document.getElementById('sosDescText').textContent = t.sosDescText;
+
+      document.getElementById('aiBadgeText').textContent = t.aiBadgeText;
+      document.getElementById('aiTitleText').textContent = t.aiTitleText;
+      document.getElementById('aiDescText').textContent = t.aiDescText;
+      document.getElementById('aiQuickPromptsLabel').textContent = t.aiQuickPromptsLabel;
+      document.getElementById('aiInput').placeholder = t.aiInputPlaceholder;
+      document.getElementById('aiSendBtn').textContent = t.aiSendBtn;
+
+      document.getElementById('qrUrlInputLabel').textContent = t.qrUrlInputLabel;
+      document.getElementById('qrResetUrlBtn').textContent = t.qrResetUrlBtn;
+      document.getElementById('qrCopyUrlBtn').textContent = t.qrCopyUrlBtn;
+
+      document.getElementById('publishBadgeText').textContent = t.publishBadgeText;
+      document.getElementById('publishGuideTitle').textContent = t.publishGuideTitle;
+      document.getElementById('publishOpenQrBtn').textContent = t.publishOpenQrBtn;
+      document.getElementById('publishGuideIntro').textContent = t.publishGuideIntro;
+      document.getElementById('pubStep1Title').textContent = t.pubStep1Title;
+      document.getElementById('pubStep1Desc').textContent = t.pubStep1Desc;
+      document.getElementById('pubStep2Title').textContent = t.pubStep2Title;
+      document.getElementById('pubStep2Desc').textContent = t.pubStep2Desc;
+      document.getElementById('pubStep3Title').textContent = t.pubStep3Title;
+      document.getElementById('pubStep3Desc').textContent = t.pubStep3Desc;
+
+      document.getElementById('footerPrototypeNote').textContent = t.footerPrototypeNote;
+
+      syncQrInputAndRender();
+      renderDayPills();
+      renderItinerary();
+      renderPoiCards();
+      renderContacts();
+      renderAiQuickPrompts();
+      if (state.loggedInPassenger) {
+        renderPersonalTickets(state.loggedInPassenger);
+      }
+      if (state.chatHistory.length === 0) {
+        resetAiChatWelcome();
+      }
+    }
+
+    function openQrModal() {
+      document.getElementById('qrModal').classList.remove('hidden');
+      syncQrInputAndRender();
+    }
+
+    function closeQrModal() {
+      document.getElementById('qrModal').classList.add('hidden');
+      switchTab('itinerary');
+    }
+
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      const sections = ['itinerary', 'tickets', 'poi', 'contacts', 'ai'];
+      sections.forEach(sec => {
+        const el = document.getElementById(`section-${sec}`);
+        if (el) el.classList.toggle('hidden', sec !== tabName);
+      });
+
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        const isSelected = btn.getAttribute('data-tab') === tabName;
+        btn.className = 'nav-tab px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition ' +
+          (isSelected
+            ? 'bg-primusCharcoal text-white shadow-xs'
+            : 'text-primusSlate hover:bg-primusSurface hover:text-primusCharcoal');
+      });
+    }
+
+    // -----------------------------------------------------------------------
+    // 8. RENDER ITINERARY ("REISEPLANLISTE")
+    // -----------------------------------------------------------------------
+    function renderDayPills() {
+      const t = I18N[state.lang];
+      const container = document.getElementById('dayPillsContainer');
+      const pills = [{ key: 'all', label: t.allDaysLabel }].concat(
+        TRIP_DAYS.map(d => ({ key: String(d.day), label: `${t.dayPrefix} ${d.day} · 0${d.day}.05` }))
+      );
+
+      container.innerHTML = pills.map(p => {
+        const active = state.selectedDay === p.key;
+        return `
+          <button type="button" onclick="selectDay('${p.key}')" class="px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition ${
+            active
+              ? 'bg-primusYellow text-primusCharcoal shadow-2xs border border-primusYellow'
+              : 'bg-primusSurface text-primusSlate hover:bg-gray-200/70 border border-primusBorder'
+          }">
+            ${p.label}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectDay(dayKey) {
+      state.selectedDay = dayKey;
+      renderDayPills();
+      renderItinerary();
+    }
+
+    function renderItinerary() {
+      const t = I18N[state.lang];
+      const showStaff = document.getElementById('showStaffRowsToggle').checked;
+      const listEl = document.getElementById('itineraryList');
+
+      const filteredDays = state.selectedDay === 'all'
+        ? TRIP_DAYS
+        : TRIP_DAYS.filter(d => String(d.day) === state.selectedDay);
+
+      listEl.innerHTML = filteredDays.map(dayObj => {
+        const visibleItems = dayObj.items.filter(item => showStaff || item.visibility !== 'staff');
+        const dateLabel = state.lang === 'de' ? dayObj.dateDe : dayObj.dateIt;
+        const titleLabel = state.lang === 'de' ? dayObj.titleDe : dayObj.titleIt;
+
+        const itemsHtml = visibleItems.map(item => {
+          const isStaff = item.visibility === 'staff';
+          const isExtra = item.visibility === 'extra';
+
+          let badgeStyle = 'bg-emerald-50 text-emerald-800 border-emerald-200';
+          let badgeText = t.legendAll;
+          if (isStaff) {
+            badgeStyle = 'bg-amber-50 text-amber-900 border-amber-300';
+            badgeText = t.legendStaff;
+          } else if (isExtra) {
+            badgeStyle = 'bg-sky-50 text-sky-800 border-sky-200';
+            badgeText = t.legendExtra;
+          }
+
+          const categoryText = state.lang === 'de' ? item.categoryDe : item.categoryIt;
+          const activityText = state.lang === 'de' ? item.activityDe : item.activityIt;
+          const locationText = state.lang === 'de' ? item.locationDe : item.locationIt;
+          const notesText = state.lang === 'de' ? item.notesDe : item.notesIt;
+          const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.mapsQuery)}`;
+
+          return `
+            <div class="p-4 rounded-2xl border ${isStaff ? 'bg-amber-50/40 border-amber-200' : 'bg-white border-primusBorder'} flex flex-col sm:flex-row sm:items-start gap-3">
+              <div class="sm:w-24 shrink-0 flex sm:flex-col items-center sm:items-start justify-between gap-1">
+                <span class="inline-block px-2.5 py-1 rounded-lg bg-primusCharcoal text-white font-mono text-xs font-bold">
+                  ${item.time}
+                </span>
+                <span class="text-[11px] font-semibold text-primusGreyText">${categoryText}</span>
+              </div>
+
+              <div class="flex-1 min-w-0 space-y-1.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <h4 class="text-sm sm:text-base font-bold text-primusCharcoal">${activityText}</h4>
+                  <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${badgeStyle}">${badgeText}</span>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-primusSlate">
+                  <span>📍 ${locationText}</span>
+                  <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 font-semibold text-primusCharcoal underline decoration-primusYellow decoration-2 underline-offset-2 hover:text-primusSlate">
+                    <span>🗺️ ${t.navButton}</span>
+                  </a>
+                </div>
+
+                <p class="text-xs text-primusGreyText leading-relaxed">${notesText}</p>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <article class="primus-card p-5 space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 pb-2.5 border-b border-primusBorder">
+              <div class="flex items-center gap-2.5">
+                <span class="w-8 h-8 rounded-xl bg-primusYellow text-primusCharcoal font-extrabold text-xs flex items-center justify-center shrink-0">
+                  0${dayObj.day}
+                </span>
+                <div>
+                  <div class="text-xs font-bold uppercase tracking-wider text-primusGreyText">${dateLabel}</div>
+                  <h3 class="text-base sm:text-lg font-extrabold text-primusCharcoal">${titleLabel}</h3>
+                </div>
+              </div>
+            </div>
+            <div class="space-y-2.5">
+              ${itemsHtml || `<p class="text-xs text-primusGreyText italic">${state.lang === 'de' ? 'Keine Zeilen für diesen Filter.' : 'Nessuna riga per questo filtro.'}</p>`}
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // -----------------------------------------------------------------------
+    // 9. PERSONAL TICKETS ("MEINE TICKETS" / "I MIEI TICKET")
+    // -----------------------------------------------------------------------
+    function quickFillPassenger(lastName, firstName, pin) {
+      document.getElementById('inputNachname').value = lastName;
+      document.getElementById('inputVorname').value = firstName;
+      document.getElementById('inputPin').value = pin;
+      document.getElementById('loginErrorMsg').classList.add('hidden');
+    }
+
+    function handlePassengerLogin(event) {
+      event.preventDefault();
+      const t = I18N[state.lang];
+      const ln = document.getElementById('inputNachname').value.trim().toLowerCase();
+      const fn = document.getElementById('inputVorname').value.trim().toLowerCase();
+      const pin = document.getElementById('inputPin').value.trim();
+
+      const matched = PASSENGERS.find(p =>
+        p.lastName.toLowerCase() === ln &&
+        p.firstName.toLowerCase() === fn &&
+        p.pin === pin
+      );
+
+      const errEl = document.getElementById('loginErrorMsg');
+      if (!matched) {
+        errEl.textContent = t.loginErrorNotFound;
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      errEl.classList.add('hidden');
+      state.loggedInPassenger = matched;
+      document.getElementById('logoutPassengerBtn').classList.remove('hidden');
+      renderPersonalTickets(matched);
+    }
+
+    function logoutPassenger() {
+      state.loggedInPassenger = null;
+      document.getElementById('logoutPassengerBtn').classList.add('hidden');
+      document.getElementById('personalTicketsOutput').classList.add('hidden');
+      document.getElementById('personalTicketsOutput').innerHTML = '';
+    }
+
+    function renderPersonalTickets(pax) {
+      const isDe = state.lang === 'de';
+      const outEl = document.getElementById('personalTicketsOutput');
+      outEl.classList.remove('hidden');
+
+      const ticketsHtml = pax.tickets.map(tk => `
+        <div class="p-4 rounded-2xl border border-primusBorder bg-white flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div class="space-y-1">
+            <div class="text-xs font-bold text-primusGreyText font-mono">${tk.code}</div>
+            <div class="text-sm font-bold text-primusCharcoal">${isDe ? tk.titleDe : tk.titleIt}</div>
+            <div class="text-xs text-primusSlate">${isDe ? tk.detailDe : tk.detailIt}</div>
+          </div>
+          <span class="self-start sm:self-center px-3 py-1 rounded-full bg-primusYellowSoft border border-primusYellow text-xs font-bold text-primusCharcoal shrink-0">
+            ${isDe ? 'Bestätigt · Aktiv' : 'Confermato · Attivo'}
+          </span>
+        </div>
+      `).join('');
+
+      outEl.innerHTML = `
+        <div class="primus-card p-5 sm:p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-primusBorder">
+            <div>
+              <span class="text-xs font-bold text-primusGreyText">${pax.id}</span>
+              <h3 class="text-lg sm:text-xl font-extrabold text-primusCharcoal">${pax.firstName} ${pax.lastName}</h3>
+            </div>
+            <span class="px-3 py-1 rounded-full bg-primusCharcoal text-white text-xs font-bold">
+              ${isDe ? pax.tariffDe : pax.tariffIt}
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div class="p-3.5 rounded-xl bg-primusSurface border border-primusBorder">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-primusGreyText">
+                ${isDe ? 'Zimmer Innsbruck (02.–03.05.)' : 'Camera Innsbruck (02.–03.05.)'}
+              </div>
+              <div class="text-xs sm:text-sm font-semibold text-primusCharcoal mt-1">
+                ${isDe ? pax.roomInnsbruckDe : pax.roomInnsbruckIt}
+              </div>
+            </div>
+            <div class="p-3.5 rounded-xl bg-primusSurface border border-primusBorder">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-primusGreyText">
+                ${isDe ? 'Zimmer Bozen (03.–09.05.)' : 'Camera Bolzano (03.–09.05.)'}
+              </div>
+              <div class="text-xs sm:text-sm font-semibold text-primusCharcoal mt-1">
+                ${isDe ? pax.roomBozenDe : pax.roomBozenIt}
+              </div>
+            </div>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-300 text-xs text-amber-950">
+            <strong class="font-bold">${isDe ? 'Hinweis & Mobilität:' : 'Nota & Accessibilità:'}</strong>
+            ${isDe ? pax.mobilityNoteDe : pax.mobilityNoteIt}
+          </div>
+
+          <div class="space-y-2.5 pt-1">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-primusGreyText">
+              ${isDe ? 'Meine Voucher & Eintrittskarten' : 'I miei voucher e biglietti'}
+            </h4>
+            ${ticketsHtml}
+          </div>
+        </div>
+      `;
+    }
+
+    // -----------------------------------------------------------------------
+    // 10. RENDER POI ("SEHENSWÜRDIGKEITEN")
+    // -----------------------------------------------------------------------
+    function renderPoiCards() {
+      const isDe = state.lang === 'de';
+      const t = I18N[state.lang];
+      const grid = document.getElementById('poiCardsGrid');
+
+      grid.innerHTML = POI_ITEMS.map(poi => {
+        const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(poi.mapsQuery)}`;
+        return `
+          <article class="primus-card p-5 flex flex-col justify-between gap-4">
+            <div class="space-y-2">
+              <span class="inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-primusYellowSoft border border-primusYellow/70 text-primusCharcoal">
+                ${isDe ? poi.cityDe : poi.cityIt}
+              </span>
+              <h3 class="text-base sm:text-lg font-extrabold text-primusCharcoal">
+                ${isDe ? poi.titleDe : poi.titleIt}
+              </h3>
+              <p class="text-xs sm:text-sm text-primusSlate leading-relaxed">
+                ${isDe ? poi.descDe : poi.descIt}
+              </p>
+              <div class="p-3 rounded-xl bg-primusSurface border border-primusBorder text-xs text-primusCharcoal">
+                <span class="font-bold">💡 ${isDe ? 'Praxistipp:' : 'Consiglio:'}</span>
+                ${isDe ? poi.tipDe : poi.tipIt}
+              </div>
+            </div>
+
+            <div>
+              <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-primusCharcoal hover:bg-primusSlate text-white text-xs font-bold transition">
+                <span>🗺️</span>
+                <span>${t.navButton}</span>
+              </a>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // -----------------------------------------------------------------------
+    // 11. RENDER CONTACTS ("KONTAKTE & SOS")
+    // -----------------------------------------------------------------------
+    function renderContacts() {
+      const isDe = state.lang === 'de';
+      const t = I18N[state.lang];
+      const grid = document.getElementById('contactsGrid');
+
+      grid.innerHTML = CONTACTS_LIST.map(c => {
+        const cleanTel = c.phone.replace(/\s+/g, '');
+        return `
+          <div class="primus-card p-4 sm:p-5 flex flex-col justify-between gap-3">
+            <div>
+              <div class="text-[11px] font-bold uppercase tracking-wider text-primusGreyText">
+                ${isDe ? c.roleDe : c.roleIt}
+              </div>
+              <div class="text-base font-extrabold text-primusCharcoal mt-0.5">${c.name}</div>
+              <div class="text-sm font-mono font-bold text-primusSlate mt-1">${c.phone}</div>
+              <p class="text-xs text-primusGreyText mt-1">${isDe ? c.noteDe : c.noteIt}</p>
+            </div>
+
+            <div class="flex items-center gap-2 pt-2 border-t border-primusBorder/70">
+              <a href="tel:${cleanTel}" class="flex-1 py-2 px-3 rounded-xl bg-primusYellow hover:bg-primusYellowHover text-primusCharcoal text-xs font-bold text-center transition">
+                📞 ${t.callBtn}
+              </a>
+              <button type="button" onclick="copyToClipboard('${c.phone}')" class="py-2 px-3 rounded-xl bg-primusSurface hover:bg-gray-200/70 border border-primusBorder text-primusCharcoal text-xs font-bold transition">
+                📋 ${t.copyBtn}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function copyToClipboard(text) {
+      const t = I18N[state.lang];
+      const tempInput = document.createElement('input');
+      tempInput.value = text;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      try {
+        document.execCommand('copy');
+        showToast(`${t.copiedToast} ${text}`);
+      } catch (err) {
+        showToast(text);
+      }
+      document.body.removeChild(tempInput);
+    }
+
+    function showToast(message) {
+      const banner = document.getElementById('toastBanner');
+      document.getElementById('toastText').textContent = message;
+      banner.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        banner.classList.add('hidden');
+      }, 2600);
+    }
+
+    // -----------------------------------------------------------------------
+    // 12. AI TRAVEL ASSISTANT (GROUNDED IN VERIFIED BÜCHERGILDE FACTS)
+    // -----------------------------------------------------------------------
+    function renderAiQuickPrompts() {
+      const prompts = I18N[state.lang].quickPrompts;
+      const container = document.getElementById('aiPromptChips');
+      container.innerHTML = prompts.map(q => `
+        <button type="button" onclick="askAiQuestion('${q.replace(/'/g, "\\'")}')" class="px-3 py-1.5 rounded-xl bg-primusSurface hover:bg-primusYellowSoft border border-primusBorder text-xs font-semibold text-primusCharcoal text-left transition">
+          ${q}
+        </button>
+      `).join('');
+    }
+
+    function resetAiChatWelcome() {
+      const box = document.getElementById('aiChatMessages');
+      box.innerHTML = `
+        <div class="bg-white border border-primusBorder rounded-2xl p-4 text-xs sm:text-sm text-primusCharcoal leading-relaxed shadow-2xs">
+          ${I18N[state.lang].aiWelcome}
+        </div>
+      `;
+    }
+
+    function askAiQuestion(question) {
+      document.getElementById('aiInput').value = question;
+      handleAiSubmit(new Event('submit'));
+    }
+
+    function handleAiSubmit(event) {
+      event.preventDefault();
+      const inputEl = document.getElementById('aiInput');
+      const query = inputEl.value.trim();
+      if (!query) return;
+
+      appendChatBubble('user', query);
+      inputEl.value = '';
+      state.chatHistory.push({ role: 'user', text: query });
+
+      const replyHtml = generateGroundedAiResponse(query, state.lang);
+      appendChatBubble('assistant', replyHtml);
+      state.chatHistory.push({ role: 'assistant', text: replyHtml });
+    }
+
+    function appendChatBubble(sender, htmlContent) {
+      const box = document.getElementById('aiChatMessages');
+      const wrapper = document.createElement('div');
+      if (sender === 'user') {
+        wrapper.className = 'flex justify-end';
+        wrapper.innerHTML = `
+          <div class="max-w-[85%] bg-primusCharcoal text-white rounded-2xl rounded-br-sm px-4 py-2.5 text-xs sm:text-sm font-medium shadow-xs">
+            ${escapeHtml(htmlContent)}
+          </div>
+        `;
+      } else {
+        wrapper.className = 'flex justify-start';
+        wrapper.innerHTML = `
+          <div class="max-w-[90%] bg-white border border-primusBorder text-primusCharcoal rounded-2xl rounded-bl-sm px-4 py-3 text-xs sm:text-sm leading-relaxed shadow-2xs space-y-1.5">
+            ${htmlContent}
+          </div>
+        `;
+      }
+      box.appendChild(wrapper);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function generateGroundedAiResponse(qRaw, lang) {
+      const q = qRaw.toLowerCase();
+      const isDe = lang === 'de';
+
+      const verifiedTag = isDe
+        ? '<span class="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-primusYellowSoft border border-primusYellow/60 text-primusCharcoal mb-1">Verifizierte Reisedaten · Büchergilde</span><br/>'
+        : '<span class="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-primusYellowSoft border border-primusYellow/60 text-primusCharcoal mb-1">Dati verificati del viaggio · Büchergilde</span><br/>';
+
+      const tipFooter = isDe
+        ? '<p class="text-[11px] text-primusGreyText pt-1.5 border-t border-primusBorder/70 mt-2">Allgemeiner Hinweis: Bei kurzfristigen Änderungen vor Ort gilt stets die Ansage der Reiseleitung (Sepp Krismer) bzw. PRIMUS.</p>'
+        : '<p class="text-[11px] text-primusGreyText pt-1.5 border-t border-primusBorder/70 mt-2">Nota generale: in caso di variazioni sul posto prevalgono le indicazioni della guida (Sepp Krismer) o di PRIMUS.</p>';
+
+      if (q.includes('krismer') || q.includes('03.05') || q.includes('klausen') || q.includes('chiusa')) {
+        return isDe
+          ? `${verifiedTag}Am <strong>Sonntag, 03.05.2026 um 07:30 Uhr</strong> steigt Reiseleiter <strong>Sepp Krismer</strong> (Tel. <strong>+39 328 5725461</strong>) in <strong>Klausen</strong> in den Bus von Silbernagl zu (in der Reiseplanliste als „Nur Staff / Guide“-Zeile geführt).${tipFooter}`
+          : `${verifiedTag}<strong>Domenica 03.05.2026 alle 07:30</strong> l’accompagnatore <strong>Sepp Krismer</strong> (Tel. <strong>+39 328 5725461</strong>) sale sul bus Silbernagl a <strong>Chiusa (Klausen)</strong> (riga contrassegnata come „Solo Staff / Guida“).${tipFooter}`;
+      }
+
+      if (q.includes('lohse') || q.includes('runkelstein') || q.includes('roncolo') || q.includes('aufzug') || q.includes('barriere')) {
+        return isDe
+          ? `${verifiedTag}Für <strong>Frau Barbara Lohse</strong> ist auf <strong>Schloss Runkelstein</strong> (Sarntalstraße 10, Bozen) am <strong>03.05.2026</strong> eine <strong>PKW-Zufahrt</strong> organisiert; bei den Hotels sind <strong>Aufzug und Dusche</strong> berücksichtigt.${tipFooter}`
+          : `${verifiedTag}Per la <strong>Sig.ra Barbara Lohse</strong> è organizzato l’<strong>accesso in auto</strong> a <strong>Castel Roncolo</strong> (Via Sarentino 10, Bolzano) il <strong>03.05.2026</strong>; per gli hotel sono considerati <strong>ascensore e doccia</strong>.${tipFooter}`;
+      }
+
+      if (q.includes('silbernagl') || q.includes('notfall') || q.includes('emergenza') || q.includes('sos') || q.includes('kontakt') || q.includes('112')) {
+        return isDe
+          ? `${verifiedTag}<strong>Busunternehmen Silbernagl (24h Notruf):</strong> +39 0471 1393030 · <strong>PRIMUS Büro:</strong> Stefania Bernardini (+39 0471 059906) · <strong>PRIMUS 24h Notfall:</strong> +39 333 4690267 · <strong>SOS:</strong> 112.${tipFooter}`
+          : `${verifiedTag}<strong>Bus Silbernagl (Emergenza 24h):</strong> +39 0471 1393030 · <strong>Ufficio PRIMUS:</strong> Stefania Bernardini (+39 0471 059906) · <strong>Emergenza PRIMUS 24h:</strong> +39 333 4690267 · <strong>SOS:</strong> 112.${tipFooter}`;
+      }
+
+      if (q.includes('buonconsiglio') || q.includes('trento') || q.includes('trient') || q.includes('08.05') || q.includes('ticket')) {
+        return isDe
+          ? `${verifiedTag}Für das <strong>Castello del Buonconsiglio in Trient</strong> (08.05.2026) lautet die Reservierungsnummer <strong>Res. Nr. 1534396-BU-08/05/2026</strong> für <strong>11 Pax</strong> (aufgeteilt in <strong>9 × 65+ / Senioren</strong> und <strong>2 × Vollpreis</strong>).${tipFooter}`
+          : `${verifiedTag}Per il <strong>Castello del Buonconsiglio a Trento</strong> (08.05.2026) il codice prenotazione è <strong>Res. Nr. 1534396-BU-08/05/2026</strong> per <strong>11 pax</strong> (<strong>9 × Over 65 / Ridotto</strong> e <strong>2 × Intero</strong>).${tipFooter}`;
+      }
+
+      if (q.includes('hotel') || q.includes('central') || q.includes('post gries') || q.includes('innsbruck') || q.includes('bozen') || q.includes('bolzano')) {
+        return isDe
+          ? `${verifiedTag}Unterkünfte im Reiseplan: <strong>Hotel Restaurant Café Central</strong> (Gilmstraße 5, Innsbruck, 02.–03.05.2026) und <strong>Hotel Post Gries</strong> (Grieser Platz 6, Bozen, 03.–09.05.2026, inkl. <strong>Südtirol Guest Card</strong>).${tipFooter}`
+          : `${verifiedTag}Strutture previste: <strong>Hotel Restaurant Café Central</strong> (Gilmstraße 5, Innsbruck, 02.–03.05.2026) e <strong>Hotel Post Gries</strong> (Piazza Gries 6, Bolzano, 03.–09.05.2026, incl. <strong>Südtirol Guest Card</strong>).${tipFooter}`;
+      }
+
+      if (q.includes('meran') || q.includes('merano') || q.includes('mamming') || q.includes('lyrik') || q.includes('trauttmansdorff') || q.includes('klotz')) {
+        return isDe
+          ? `${verifiedTag}Am <strong>06.05.2026</strong> bzw. im Meran-Programm sind die <strong>Gärten von Schloss Trauttmansdorff</strong> und das <strong>Palais Mamming / Meraner Lyrikpreis</strong> (Kontakt: <strong>Katrin Klotz</strong>, +39 347 5021279) hinterlegt.${tipFooter}`
+          : `${verifiedTag}Nel programma legato a Merano sono indicati i <strong>Giardini di Castel Trauttmansdorff</strong> e il <strong>Palais Mamming / Premio di Poesia di Merano</strong> (Contatto: <strong>Katrin Klotz</strong>, +39 347 5021279).${tipFooter}`;
+      }
+
+      return isDe
+        ? `${verifiedTag}Zu Ihrer Anfrage liegen im aktuellen Reiseplan (<strong>Büchergilde 02.–09.05.2026</strong>, 11 Pax) keine gesonderten Zusatzdaten vor. Ich kann Ihnen aber genaue Auskunft zu <strong>Treffpunkten, Sepp Krismer, Frau Lohse / Schloss Runkelstein, Schloss Buonconsiglio (Res. 1534396-BU-08/05/2026)</strong> oder <strong>Notfallkontakten</strong> geben.${tipFooter}`
+        : `${verifiedTag}Per questa richiesta non risultano ulteriori dettagli specifici nel programma attuale (<strong>Büchergilde 02.–09.05.2026</strong>, 11 pax). Posso però darti risposte puntuali su <strong>ritrovi, Sepp Krismer, Sig.ra Lohse / Castel Roncolo, Castello del Buonconsiglio (Res. 1534396-BU-08/05/2026)</strong> o <strong>contatti d’emergenza</strong>.${tipFooter}`;
+    }
+
+    // -----------------------------------------------------------------------
+    // 13. INITIALIZATION
+    // -----------------------------------------------------------------------
+    window.addEventListener('DOMContentLoaded', () => {
+      const urlInput = document.getElementById('qrTargetUrlInput');
+      if (urlInput) {
+        urlInput.value = state.qrUrl;
+      }
+      setLanguage('de');
+      switchTab('itinerary');
+    });
+  </script>
+</body>
+</html>
